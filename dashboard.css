@@ -41,11 +41,54 @@ svg { display: block; }
 .grain {
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: 1;
   pointer-events: none;
   opacity: 0.05;
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+
+/* falling binary / disassembly columns */
+
+.codefall {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 9%, #000 88%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 9%, #000 88%, transparent 100%);
+}
+
+.codefall .col {
+  position: absolute;
+  top: 0;
+  height: 200%;
+  width: 260px;
+}
+
+.codefall .strip {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 9px;
+  line-height: 1.9;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.075);
+  white-space: pre;
+  will-change: transform;
+  animation: drift linear infinite;
+}
+
+.codefall .col.bits .strip { color: rgba(255, 255, 255, 0.055); }
+.codefall .col.code .strip { color: rgba(255, 255, 255, 0.085); }
+
+@keyframes drift {
+  from { transform: translateY(-50%); }
+  to { transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .codefall .strip { animation: none; transform: translateY(-25%); }
 }
 
 .watermark {
@@ -103,24 +146,21 @@ svg { display: block; }
 
 .stamp {
   display: block;
-  width: 52px;
-  height: 52px;
-  border: 1px solid var(--line-2);
-  background: #000;
+  width: 58px;
+  height: 58px;
+  border: 0;
+  background: transparent;
   padding: 0;
-  overflow: hidden;
-  transition: border-color 140ms ease, transform 140ms ease;
 }
 
 .stamp img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
-  filter: grayscale(1) contrast(1.06);
+  mix-blend-mode: screen;
+  filter: grayscale(1) contrast(1.08);
 }
-
-.stamp:hover { border-color: #3a3a3e; transform: translateY(-1px); }
 
 .mast-right { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
 
@@ -276,7 +316,7 @@ svg { display: block; }
 
 .stage {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   max-width: 1120px;
   margin: 0 auto;
   padding: 30px 24px 80px;
@@ -462,7 +502,7 @@ h1.page {
 
 .panel {
   position: relative;
-  background: var(--panel);
+  background: rgba(10, 10, 11, 0.88);
   border: 1px solid var(--line);
   border-radius: 2px;
   overflow: hidden;
@@ -587,7 +627,7 @@ h1.page {
 
 /* generic rows (keys / licenses / notifications / downloads) */
 
-.rows { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 2px; background: var(--panel); }
+.rows { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 2px; background: rgba(10, 10, 11, 0.88); }
 
 .row {
   display: flex;
@@ -628,7 +668,7 @@ h1.page {
 
 /* applications manifest */
 
-.manifest { border: 1px solid var(--line); border-radius: 2px; background: var(--panel); }
+.manifest { border: 1px solid var(--line); border-radius: 2px; background: rgba(10, 10, 11, 0.88); }
 
 .mhead, .mrow {
   display: grid;
