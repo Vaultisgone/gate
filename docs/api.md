@@ -60,11 +60,26 @@ Free the device slot.
 { "key": "GT-…", "hwid": "machine-fingerprint" }
 ```
 
+### POST /license/reset
+
+Clear device bindings for a license. Omit `hwid` to reset every device, or send it to clear one.
+
+```json
+{ "key": "GT-…", "hwid": "machine-fingerprint" }
+```
+
+```json
+{ "key": "GT-…" }
+```
+
+Returns `license`, `removed`, `scope` (`device` or `all`), and the original `hwid` when scoped to one device. Resetting does not revoke the license.
+
 ## Errors
 
 | Status | error | Meaning |
 |---|---|---|
 | 400 | `missing_access_token` / `missing_key_or_hwid` | bad request body |
+| 400 | `missing_license_key` / `invalid_license_key` / `invalid_hwid` | bad reset body |
 | 401 | `invalid_api_key` | key unknown or deleted |
 | 401 | `invalid_session` | user token expired or forged |
 | 403 | `blocked` / `hwid_blocked` | block list hit |

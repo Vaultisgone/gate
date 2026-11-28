@@ -79,6 +79,7 @@ POST /session/validate
 POST /license/activate
 POST /license/validate
 POST /license/deactivate
+POST /license/reset
 ```
 
 Deploy after edits:

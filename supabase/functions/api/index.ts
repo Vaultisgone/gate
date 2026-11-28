@@ -376,6 +376,48 @@ Deno.serve(async (req) => {
     return json(200, { ok: true, removed: count ?? 0, rate: rateBlock });
   }
 
+  /* ---------- license reset ---------- */
+
+  if (path === "/license/reset") {
+    const licenseKey = String(body.key ?? "").trim();
+    if (!licenseKey) {
+      meta(400);
+      return json(400, { ok: false, error: "missing_license_key" });
+    }
+    if (licenseKey.length > 200) {
+      meta(400);
+      return json(400, { ok: false, error: "invalid_license_key" });
+    }
+
+    const hasHwid = Object.prototype.hasOwnProperty.call(body, "hwid");
+    const hwid = hasHwid ? String(body.hwid ?? "").trim() : null;
+    if (hasHwid && (!hwid || hwid.length > 200)) {
+      meta(400);
+      return json(400, { ok: false, error: "invalid_hwid" });
+    }
+
+    const lic = await findLicense(licenseKey, key.owner);
+    if (!lic) {
+      meta(404);
+      return json(404, { ok: false, error: "license_not_found" });
+    }
+
+    let reset = admin.from("license_activations").delete({ count: "exact" }).eq("license_id", lic.id);
+    if (hwid) reset = reset.eq("hwid", hwid);
+    const { count, error: resetError } = await reset;
+    if (resetError || count === null) throw resetError ?? new Error("invalid reset count");
+
+    meta(200, { license_id: lic.id, removed: count, scope: hwid ? "device" : "all" });
+    return json(200, {
+      ok: true,
+      license: licenseView(lic),
+      removed: count,
+      scope: hwid ? "device" : "all",
+      ...(hwid ? { hwid } : {}),
+      rate: rateBlock,
+    });
+  }
+
   meta(404);
   return json(404, { ok: false, error: "not_found", path });
  } catch (_error) {

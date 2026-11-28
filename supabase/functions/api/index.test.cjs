@@ -207,3 +207,30 @@ test('malformed or unexpected RPC results fail closed', async () => {
     assert.equal((await request('/license/activate')).status, 503);
   }
 });
+
+test('license reset clears one device or all devices and stays owner-scoped', async () => {
+  const { state, request } = fixture();
+  state.rows.license_activations.push(
+    { id: 'one', license_id: 'lic', hwid: 'device', created_at: 'created' },
+    { id: 'two', license_id: 'lic', hwid: 'other', created_at: 'created' },
+  );
+
+  const one = await request('/license/reset', { key: 'license', hwid: 'device' });
+  assert.equal(one.status, 200);
+  assert.equal(one.body.removed, 1);
+  assert.equal(one.body.scope, 'device');
+  assert.equal(one.body.hwid, 'device');
+
+  const all = await request('/license/reset', { key: 'license' });
+  assert.equal(all.status, 200);
+  assert.equal(all.body.removed, 2);
+  assert.equal(all.body.scope, 'all');
+
+  assert.equal((await request('/license/reset', { key: 'license', hwid: '' })).status, 400);
+  assert.equal((await request('/license/reset', {})).status, 400);
+
+  const other = fixture();
+  other.state.rows.licenses[0].owner = 'other';
+  assert.equal((await other.request('/license/reset', { key: 'license' })).status, 404);
+  assert.equal(other.state.calls.some(c => c.table === 'license_activations' && c.op === 'delete'), false);
+});
