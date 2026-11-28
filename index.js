@@ -10,6 +10,7 @@ const gateStatus = $("gate-status");
 const discordSignin = $("discord-signin");
 const discordError = $("discord-error");
 const reconnect = $("reconnect");
+const linkDiscord = $("link-discord");
 const reconnectNote = $("reconnect-note");
 const codeForm = $("code-form");
 const codeInput = $("access-code");
@@ -26,7 +27,7 @@ let evalSeq = 0;
 
 function setBusy(value) {
   busy = value;
-  for (const el of [discordSignin, $("go"), $("reset-go"), signout, reconnect]) {
+  for (const el of [discordSignin, $("go"), $("reset-go"), signout, reconnect, linkDiscord]) {
     if (el) el.disabled = value;
   }
   codeSubmit.disabled = value || !codeReady;
@@ -51,18 +52,26 @@ function showSignedOut(message = "") {
   setLine(codeNotice, "");
 }
 
-function showSignedIn(session, hasProviderToken) {
+function showSignedIn(session, hasProviderToken, hasDiscordIdentity = false) {
   codeReady = hasProviderToken;
   signedOut.hidden = true;
   signedIn.hidden = false;
   gateStatus.hidden = true;
   gateHeading.textContent = "Access code";
-  gateIntro.textContent = "Discord is connected. Enter your private access code to unlock the console.";
+  gateIntro.textContent = hasProviderToken
+    ? "Discord is connected. Enter your private access code to unlock the console."
+    : "Verify Discord on this account before entering your private access code.";
   $("identity-label").textContent = session.user.email || session.user.id;
   setLine(codeError, "");
   setLine(codeNotice, "");
-  reconnect.hidden = hasProviderToken;
+  reconnect.hidden = hasProviderToken || !hasDiscordIdentity;
+  linkDiscord.hidden = hasProviderToken || hasDiscordIdentity;
   reconnectNote.hidden = hasProviderToken;
+  if (!hasProviderToken) {
+    reconnectNote.textContent = hasDiscordIdentity
+      ? "Discord is linked. Reconnect it to verify this session."
+      : "This account does not have Discord linked yet. Link it first, then reconnect.";
+  }
   setBusy(false);
   if (hasProviderToken) codeInput.focus();
 }
@@ -100,7 +109,17 @@ async function evaluate(session, message = "") {
   }
 
   const token = providerToken || session.provider_token || null;
-  showSignedIn(session, Boolean(token));
+  let hasDiscordIdentity = false;
+  if (!token) {
+    try {
+      const { data: identities } = await supabase.auth.getUserIdentities();
+      hasDiscordIdentity = Boolean(identities?.identities?.some((item) => item.provider === "discord"));
+    } catch {
+      hasDiscordIdentity = true;
+    }
+  }
+  if (seq !== evalSeq) return;
+  showSignedIn(session, Boolean(token), hasDiscordIdentity);
 }
 
 async function startDiscord() {
@@ -126,6 +145,25 @@ async function startDiscord() {
 
 discordSignin.addEventListener("click", startDiscord);
 reconnect.addEventListener("click", startDiscord);
+linkDiscord.addEventListener("click", async () => {
+  if (busy) return;
+  setBusy(true);
+  try {
+    const { error } = await supabase.auth.linkIdentity({
+      provider: "discord",
+      options: { redirectTo: `${location.origin}${basePath}index.html?linked=1` },
+    });
+    if (error) {
+      setLine(codeError, /already/i.test(error.message)
+        ? "That Discord account is already linked to another Vault Studio account."
+        : "Could not link Discord. Try again.");
+      setBusy(false);
+    }
+  } catch {
+    setLine(codeError, "Could not link Discord. Try again.");
+    setBusy(false);
+  }
+});
 
 codeForm.addEventListener("submit", async (event) => {
   event.preventDefault();
