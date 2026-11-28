@@ -83,7 +83,7 @@ supabase functions deploy api --remote=<project-ref> --no-verify-jwt --yes
 ## Project settings
 
 - Email confirmation is **OFF** (`mailer_autoconfirm: true`) so signups get a session instantly. Before real launch: turn it on, configure SMTP.
-- Site URL: `https://mohammedirik.github.io/gate/`; redirect allow-list includes `http://localhost:8123/**` for local work.
+- Site URL: `https://vaultisgone.github.io/gate/`; redirect allow-list includes `http://localhost:8123/**` for local work.
 - Signup rate limits are per-IP, on by default.
 
 ## Deploy
@@ -94,7 +94,7 @@ Pages serves `main` at the repo root. Push and it rebuilds.
 git push
 ```
 
-Live: https://mohammedirik.github.io/gate/
+Live: https://vaultisgone.github.io/gate/
 
 ## Local preview
 
