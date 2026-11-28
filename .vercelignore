@@ -1,0 +1,7 @@
+supabase
+docs
+README.md
+.git
+.vercel
+.env
+.env.*
