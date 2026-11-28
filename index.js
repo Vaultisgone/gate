@@ -58,20 +58,17 @@ form.addEventListener("submit", async (event) => {
   go.textContent = mode === "signup" ? "Creating…" : "Signing in…";
 
   if (mode === "signup") {
-    const { data: invited } = await supabase.rpc("is_invited", { p_email: mail });
-
-    if (!invited) {
-      go.disabled = false;
-      go.textContent = "Create account";
-      return setLine(error, "That email isn't on the invite list. Ask an admin for access.");
-    }
-
     const { data, error: err } = await supabase.auth.signUp({ email: mail, password: pass });
 
     go.disabled = false;
     go.textContent = "Create account";
 
-    if (err) return setLine(error, humanError(err.message));
+    if (err) {
+      if (/database error|not_invited|not invited/i.test(err.message)) {
+        return setLine(error, "That email isn't on the invite list. Ask an admin for access.");
+      }
+      return setLine(error, humanError(err.message));
+    }
 
     if (data.session) {
       logSession();
