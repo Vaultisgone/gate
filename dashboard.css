@@ -666,6 +666,28 @@ h1.page {
 
 .hint-row { margin: 0 0 14px; font-family: var(--mono); font-size: 10px; color: var(--dim); }
 
+.invite-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin: 0 0 14px;
+  flex-wrap: wrap;
+}
+
+.invite-bar input, .invite-bar select {
+  background: #08080a;
+  border: 1px solid var(--line-2);
+  border-radius: 1px;
+  padding: 7px 9px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11px;
+  outline: none;
+}
+
+.invite-bar input { flex: 1; min-width: 220px; max-width: 320px; }
+.invite-bar input:focus, .invite-bar select:focus { border-color: #4a4a4e; }
+
 /* applications manifest */
 
 .manifest { border: 1px solid var(--line); border-radius: 2px; background: rgba(10, 10, 11, 0.88); }

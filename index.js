@@ -16,6 +16,10 @@ const back = $("back");
 
 $("project").textContent = projectRef;
 
+if (new URLSearchParams(location.search).get("denied")) {
+  setLine(error, "Access revoked — that account is no longer invited.");
+}
+
 let mode = "signin";
 
 function renderMode() {
@@ -54,6 +58,14 @@ form.addEventListener("submit", async (event) => {
   go.textContent = mode === "signup" ? "Creating…" : "Signing in…";
 
   if (mode === "signup") {
+    const { data: invited } = await supabase.rpc("is_invited", { p_email: mail });
+
+    if (!invited) {
+      go.disabled = false;
+      go.textContent = "Create account";
+      return setLine(error, "That email isn't on the invite list. Ask an admin for access.");
+    }
+
     const { data, error: err } = await supabase.auth.signUp({ email: mail, password: pass });
 
     go.disabled = false;

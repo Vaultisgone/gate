@@ -13,6 +13,7 @@ export function humanError(message) {
   if (/user already registered/i.test(message)) return "That email already has an account. Sign in instead.";
   if (/email not confirmed/i.test(message)) return "Email not confirmed yet — check your inbox.";
   if (/password should be at least/i.test(message)) return "Password is too short.";
+  if (/not_invited|not invited/i.test(message)) return "That email isn't on the invite list. Ask an admin for access.";
   if (/rate limit|too many/i.test(message)) return "Too many attempts. Wait a minute.";
   if (/unable to validate email/i.test(message)) return "That email address doesn't look right.";
   return message;

@@ -53,6 +53,14 @@ supabase/dashboard.sql       apps, api_keys, licenses, events, RPC aggregates
 
 `user_stats()` and `user_daily(days)` are security-definer SQL functions that return counts only — no rows, no emails.
 
+## Access model (invite-only)
+
+- `public.allowed_emails` is the door list. A trigger on `auth.users` rejects any email that is not on it, so open signup is dead even through the raw API.
+- The auth page pre-checks `is_invited(email)` and shows a clean "ask an admin" message instead of a database error.
+- The console re-checks on boot: a signed-in account that is no longer invited gets signed out and bounced to `/?denied=1`.
+- Admins manage the list in **Workspace → Members** (add email + role, remove). `public.is_admin()` + RLS enforce that only admins can read or write invites.
+- Seeded admins: `kael.test@example.com` (test account) and `mohammedirik444@gmail.com`. Remove the test account before real use.
+
 ## Token verification (server side)
 
 ```

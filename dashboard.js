@@ -60,6 +60,7 @@ const copy = async (text) => {
 
 const state = {
   session: null,
+  isAdmin: false,
   apps: [],
   keys: [],
   licenses: [],
@@ -76,6 +77,7 @@ const ROUTES = {
   applications: "Applications",
   users: "Users",
   notifications: "Notifications",
+  members: "Members",
   keys: "API keys",
   licenses: "Licenses",
   protection: "Code protection",
@@ -90,6 +92,7 @@ const GROUPS = {
   applications: "workspace",
   users: "workspace",
   notifications: "workspace",
+  members: "workspace",
   keys: "development",
   licenses: "development",
   protection: "development",
@@ -660,6 +663,86 @@ function renderTickets() {
   renderStub("Tickets", "platform", "support needs an inbox and notifications. not built here.");
 }
 
+async function renderMembers() {
+  if (!state.isAdmin) {
+    view.innerHTML = `
+      <div class="head-row">
+        <div><span class="kicker">workspace</span><h1 class="page">Members</h1></div>
+      </div>
+      <div class="stub"><h3>admins only</h3><p>your account is not an admin — ask an owner for access.</p></div>
+    `;
+    return;
+  }
+
+  const { data, error } = await supabase.from("allowed_emails").select("*").order("created_at", { ascending: false });
+  if (error) console.error("allowed_emails", error);
+
+  const rows = (data ?? [])
+    .map(
+      (inv) => `<div class="row">
+        <div class="grow">
+          <div class="nm">${esc(inv.email)}</div>
+          <div class="sub">invited ${dateStr(inv.created_at)}${inv.note ? " · " + esc(inv.note) : ""}</div>
+        </div>
+        <span class="chip ${inv.role === "admin" ? "ok" : ""}">${esc(inv.role)}</span>
+        <button class="link-btn danger" data-del-inv="${esc(inv.email)}">remove</button>
+      </div>`
+    )
+    .join("");
+
+  view.innerHTML = `
+    <div class="head-row">
+      <div><span class="kicker">workspace</span><h1 class="page">Members</h1></div>
+    </div>
+    <p class="hint-row">invite-only — only these emails can create an account or open the console</p>
+    <form class="invite-bar" id="invite-form">
+      <input id="inv-email" type="email" placeholder="person@example.com" required autocomplete="off">
+      <select id="inv-role">
+        <option value="member">member</option>
+        <option value="admin">admin</option>
+      </select>
+      <button class="btn-primary" type="submit">invite</button>
+    </form>
+    <div class="rows">${rows || `<div class="empty">no invites yet — add the first email</div>`}</div>
+  `;
+
+  $("invite-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = $("inv-email").value.trim().toLowerCase();
+    const role = $("inv-role").value;
+    if (!email) return;
+
+    const { error: err } = await supabase
+      .from("allowed_emails")
+      .insert({ email, role, invited_by: state.session.user.id });
+
+    if (err) return toast("invite failed", err.message);
+
+    toast("invited", email);
+    renderMembers();
+  });
+
+  view.querySelectorAll("[data-del-inv]").forEach((b) =>
+    b.addEventListener("click", () => confirmRemoveInvite(b.dataset.delInv))
+  );
+}
+
+function confirmRemoveInvite(email) {
+  openModal({
+    title: "remove invite",
+    hint: `${esc(email)} can no longer sign up or open the console`,
+    body: "",
+    submit: "remove",
+    onSubmit: async (_form, fail) => {
+      const { error } = await supabase.from("allowed_emails").delete().eq("email", email);
+      if (error) return fail(error.message);
+      closeModal();
+      toast("invite removed", email);
+      renderMembers();
+    },
+  });
+}
+
 /* ---------- router ---------- */
 
 function render() {
@@ -667,6 +750,7 @@ function render() {
   if (route === "applications") renderApplications();
   else if (route === "users") renderUsers();
   else if (route === "notifications") renderNotifications();
+  else if (route === "members") renderMembers();
   else if (route === "keys") renderKeys();
   else if (route === "licenses") renderLicenses();
   else if (route === "downloads") renderDownloads();
@@ -931,7 +1015,9 @@ function toast(title, text) {
 /* ---------- search ---------- */
 
 const searchIndex = () => [
-  ...Object.keys(ROUTES).map((r) => ({
+  ...Object.keys(ROUTES)
+    .filter((r) => state.isAdmin || r !== "members")
+    .map((r) => ({
     label: ROUTES[r],
     route: r,
     ic: r === "overview" ? "home" : r === "applications" ? "apps" : r === "users" ? "users" : r === "notifications" ? "bell" : r === "keys" ? "key" : r === "licenses" ? "license" : r === "downloads" ? "download" : r === "protection" ? "shield" : r === "discord" ? "discord" : r === "suggestions" ? "bulb" : "ticket",
@@ -1127,6 +1213,18 @@ async function boot() {
   }
 
   state.session = session;
+
+  const { data: invited } = await supabase.rpc("is_invited", { p_email: session.user.email });
+  if (!invited) {
+    await supabase.auth.signOut();
+    location.replace(`${basePath}?denied=1`);
+    return;
+  }
+
+  const { data: prof } = await supabase.from("profiles").select("is_admin").eq("id", session.user.id).maybeSingle();
+  state.isAdmin = !!prof?.is_admin;
+  if (state.isAdmin) $("menu-members").hidden = false;
+
   paintUser(session);
   buildFall();
   window.addEventListener("resize", buildFall);
