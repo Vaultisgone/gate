@@ -62,7 +62,8 @@ form.addEventListener("submit", async (event) => {
     if (err) return setLine(error, humanError(err.message));
 
     if (data.session) {
-      location.assign(`${basePath}account.html`);
+      logSession();
+      location.assign(`${basePath}dashboard.html`);
     } else {
       setLine(notice, "Account made. Check your inbox to confirm the address, then sign in.");
     }
@@ -76,8 +77,17 @@ form.addEventListener("submit", async (event) => {
 
   if (err) return setLine(error, humanError(err.message));
 
-  location.assign(`${basePath}account.html`);
+  logSession();
+  location.assign(`${basePath}dashboard.html`);
 });
+
+async function logSession() {
+  try {
+    await supabase.from("events").insert({ type: "session", meta: { ua: navigator.userAgent.slice(0, 120) } });
+  } catch {
+    /* telemetry never blocks the door */
+  }
+}
 
 forgot.addEventListener("click", () => {
   form.hidden = true;
