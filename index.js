@@ -344,7 +344,14 @@ if (initialError) {
 } else if (initial.session) {
   await evaluate(initial.session);
 } else {
-  showSignedOut(new URLSearchParams(location.search).get("denied") ? "Access revoked." : "");
+  const denied = new URLSearchParams(location.search).get("denied");
+  showSignedOut(
+    window.__bootAuthError
+      ? "Discord sign-in was not completed. If your Discord email is not invited, ask an owner for access."
+      : denied
+        ? "Access revoked."
+        : ""
+  );
 }
 
 supabase.auth.onAuthStateChange((event, session) => {
