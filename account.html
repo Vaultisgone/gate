@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gate — Account</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="gate wide">
+    <header class="gate-head">
+      <span class="mark">Gate</span>
+      <h1>Account</h1>
+      <p class="lede">Signed in as <strong id="who">…</strong></p>
+    </header>
+
+    <section class="card">
+      <dl class="kv">
+        <div><dt>email</dt><dd id="v-email">—</dd></div>
+        <div><dt>user id</dt><dd id="v-id" class="mono">—</dd></div>
+        <div><dt>created</dt><dd id="v-created">—</dd></div>
+        <div><dt>last sign-in</dt><dd id="v-signed">—</dd></div>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">Session</h2>
+      <p class="card-note">
+        Send this token as <code>Authorization: Bearer …</code> to your server, or use the
+        publishable key to call Supabase directly from a client.
+      </p>
+      <dl class="kv">
+        <div><dt>project url</dt><dd id="v-url" class="mono">—</dd></div>
+        <div><dt>publishable key</dt><dd id="v-key" class="mono">—</dd></div>
+      </dl>
+      <div class="token-block">
+        <div class="token-head">
+          <span>access token</span>
+          <button class="link" id="copy-token" type="button">copy</button>
+        </div>
+        <pre id="v-token">—</pre>
+      </div>
+      <button class="ghost" id="signout" type="button">Sign out</button>
+    </section>
+
+    <footer class="gate-foot">
+      <a class="link" href="./">← back</a>
+      <span id="project">—</span>
+    </footer>
+  </main>
+
+  <script src="config.js"></script>
+  <script type="module" src="account.js"></script>
+</body>
+</html>

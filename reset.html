@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gate — New password</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="gate">
+    <header class="gate-head">
+      <span class="mark">Gate</span>
+      <h1>New password</h1>
+      <p class="lede">Set one, then sign in with it.</p>
+    </header>
+
+    <section class="card">
+      <form id="reset-form">
+        <label class="field">
+          <span>New password</span>
+          <input id="password" type="password" required minlength="8" autocomplete="new-password" placeholder="at least 8 characters">
+        </label>
+        <label class="field">
+          <span>Repeat it</span>
+          <input id="password-2" type="password" required minlength="8" autocomplete="new-password" placeholder="same thing again">
+        </label>
+        <p class="error" id="error" role="alert" hidden></p>
+        <p class="notice" id="notice" hidden></p>
+        <button class="go" id="go" type="submit">Set password</button>
+      </form>
+      <div class="aux">
+        <a class="link" href="./">← back to sign in</a>
+      </div>
+    </section>
+
+    <footer class="gate-foot">
+      <span>auth on supabase</span>
+      <span id="project">—</span>
+    </footer>
+  </main>
+
+  <script src="config.js"></script>
+  <script type="module" src="reset.js"></script>
+</body>
+</html>
