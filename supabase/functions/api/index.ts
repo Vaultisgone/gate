@@ -44,13 +44,38 @@ async function keyFromRequest(req: Request): Promise<KeyRow | null> {
   if (!header.startsWith("gt_live_")) return null;
 
   const hash = await sha256(header);
-  const { data } = await admin
+  const { data, error } = await admin
     .from("api_keys")
     .select("id,owner,app_id,name,prefix,rate_limit_per_min")
     .eq("hash", hash)
     .maybeSingle();
 
+  if (error) throw error;
   return (data as KeyRow) ?? null;
+}
+
+// Service-role queries bypass RLS, so mirror the current-member policy explicitly.
+async function ownerAllowed(owner: string) {
+  const { data, error } = await admin.auth.admin.getUserById(owner);
+  if (error) throw error;
+  const user = data.user;
+  if (!user?.email || !user.email_confirmed_at) return false;
+
+  // Escape SQL LIKE wildcards; still compare returned values exactly because
+  // PostgREST may interpret '*' as a wildcard too.
+  const pattern = user.email.replace(/[\\%_]/g, "\\$&");
+  const { data: matches, error: lookupError } = await admin
+    .from("allowed_emails").select("email").ilike("email", pattern);
+  if (lookupError || !Array.isArray(matches)) throw lookupError ?? new Error("invalid allowlist response");
+  return matches.some((row) => row.email.toLowerCase() === user.email!.toLowerCase());
+}
+
+async function ownedApp(key: KeyRow) {
+  if (!key.app_id) return { name: null };
+  const { data, error } = await admin.from("apps").select("name")
+    .eq("id", key.app_id).eq("owner", key.owner).maybeSingle();
+  if (error) throw error;
+  return data;
 }
 
 function logEvent(owner: string, meta: Record<string, unknown>) {
@@ -71,33 +96,32 @@ function touchKey(id: string) {
 }
 
 async function bumpRate(key: KeyRow) {
-  const { data } = await admin.rpc("bump_rate", {
+  const { data, error } = await admin.rpc("bump_rate", {
     p_key: key.id,
     p_limit: key.rate_limit_per_min ?? 120,
   });
   const row = Array.isArray(data) ? data[0] : data;
+  if (error || typeof row?.allowed !== "boolean" || !Number.isInteger(row.used) || typeof row.reset_at !== "string") {
+    throw error ?? new Error("invalid rate response");
+  }
   return {
-    allowed: row?.allowed !== false,
+    allowed: row.allowed,
     limit: key.rate_limit_per_min ?? 120,
     used: row?.used ?? 0,
     reset_at: row?.reset_at ?? null,
   };
 }
 
-async function appName(appId: string | null) {
-  if (!appId) return null;
-  const { data } = await admin.from("apps").select("name").eq("id", appId).maybeSingle();
-  return data?.name ?? null;
-}
-
 async function findBlock(appId: string | null, userId?: string | null, hwid?: string | null) {
   if (!appId) return null;
-  const { data } = await admin.from("blocks").select("user_id,hwid,reason").eq("app_id", appId);
-  return (
-    (data ?? []).find(
-      (b) => (b.user_id && userId && b.user_id === userId) || (b.hwid && hwid && b.hwid === hwid)
-    ) ?? null
-  );
+  for (const [field, value] of [["user_id", userId], ["hwid", hwid]] as const) {
+    if (!value) continue;
+    const { data, error } = await admin.from("blocks").select("reason")
+      .eq("app_id", appId).eq(field, value).limit(1);
+    if (error || !Array.isArray(data)) throw error ?? new Error("invalid block response");
+    if (data.length) return data[0];
+  }
+  return null;
 }
 
 type License = {
@@ -111,12 +135,14 @@ type License = {
   expires_at: string | null;
 };
 
-async function findLicense(key: string) {
-  const { data } = await admin
+async function findLicense(key: string, owner: string) {
+  const { data, error } = await admin
     .from("licenses")
     .select("id,owner,email,plan,key,status,max_activations,expires_at")
     .eq("key", key)
+    .eq("owner", owner)
     .maybeSingle();
+  if (error) throw error;
   return (data as License) ?? null;
 }
 
@@ -134,6 +160,7 @@ const licenseView = (lic: License) => ({
 });
 
 Deno.serve(async (req) => {
+ try {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
   const url = new URL(req.url);
@@ -146,6 +173,9 @@ Deno.serve(async (req) => {
 
   const key = await keyFromRequest(req);
   if (!key) return json(401, { ok: false, error: "invalid_api_key" });
+  if (!await ownerAllowed(key.owner)) return json(401, { ok: false, error: "invalid_api_key" });
+  const app = await ownedApp(key);
+  if (!app) return json(401, { ok: false, error: "invalid_api_key" });
 
   const rate = await bumpRate(key);
   const meta = (status: number, extra: Record<string, unknown> = {}) =>
@@ -189,7 +219,7 @@ Deno.serve(async (req) => {
     meta(200, { user_id: data.user.id });
     return json(200, {
       ok: true,
-      app: { id: key.app_id, name: await appName(key.app_id) },
+      app: { id: key.app_id, name: app.name },
       user: { id: data.user.id, email: data.user.email ?? null },
       session: { validated_at: new Date().toISOString(), hwid },
       rate: rateBlock,
@@ -206,7 +236,7 @@ Deno.serve(async (req) => {
       return json(400, { ok: false, error: "missing_key_or_hwid" });
     }
 
-    const lic = await findLicense(licenseKey);
+    const lic = await findLicense(licenseKey, key.owner);
     if (!lic) {
       meta(404);
       return json(404, { ok: false, error: "license_not_found" });
@@ -225,56 +255,41 @@ Deno.serve(async (req) => {
       return json(403, { ok: false, error: "hwid_blocked", reason: block.reason ?? null });
     }
 
-    const { data: existing } = await admin
-      .from("license_activations")
-      .select("id,created_at")
-      .eq("license_id", lic.id)
-      .eq("hwid", hwid)
-      .maybeSingle();
-
-    if (existing) {
-      await admin.from("license_activations").update({ last_seen: new Date().toISOString() }).eq("id", existing.id);
-      meta(200, { license_id: lic.id, refreshed: true });
-      return json(200, {
-        ok: true,
-        license: licenseView(lic),
-        activation: { hwid, created_at: existing.created_at, refreshed: true },
-        rate: rateBlock,
-      });
+    const { data: activation, error: activationError } = await admin.rpc("activate_license_atomic", {
+      p_license_id: lic.id, p_owner: key.owner, p_hwid: hwid,
+    });
+    if (activationError || !activation || typeof activation !== "object" || Array.isArray(activation)) {
+      throw activationError ?? new Error("invalid activation response");
     }
-
-    const { count } = await admin
-      .from("license_activations")
-      .select("id", { count: "exact", head: true })
-      .eq("license_id", lic.id);
-
-    if ((count ?? 0) >= lic.max_activations) {
+    if (activation.result === "license_not_found" || activation.result === "license_revoked" || activation.result === "license_expired") {
+      const status = activation.result === "license_not_found" ? 404 : activation.result === "license_revoked" ? 403 : 410;
+      meta(status);
+      return json(status, { ok: false, error: activation.result });
+    }
+    if (activation.result === "activation_limit_reached") {
+      if (!Number.isSafeInteger(activation.activations) || activation.activations < 0 ||
+          !Number.isSafeInteger(activation.max_activations) || activation.max_activations < 0 ||
+          activation.activations < activation.max_activations) throw new Error("invalid activation limit response");
       meta(409, { license_id: lic.id });
       return json(409, {
         ok: false,
         error: "activation_limit_reached",
-        activations: count ?? 0,
-        max_activations: lic.max_activations,
+        activations: activation.activations,
+        max_activations: activation.max_activations,
       });
     }
-
-    const { data: created, error: insertError } = await admin
-      .from("license_activations")
-      .insert({ license_id: lic.id, hwid })
-      .select("created_at")
-      .single();
-
-    if (insertError) {
-      meta(500);
-      return json(500, { ok: false, error: "activation_failed", detail: insertError.message });
+    if ((activation.result !== "created" && activation.result !== "refreshed") ||
+        typeof activation.created_at !== "string" || !activation.created_at ||
+        !Number.isSafeInteger(activation.max_activations) || activation.max_activations < 0 ||
+        (activation.expires_at !== null && typeof activation.expires_at !== "string")) {
+      throw new Error("invalid activation response");
     }
-
-    await admin.from("licenses").update({ last_validated_at: new Date().toISOString() }).eq("id", lic.id);
-    meta(200, { license_id: lic.id });
+    const refreshed = activation.result === "refreshed";
+    meta(200, { license_id: lic.id, ...(refreshed ? { refreshed: true } : {}) });
     return json(200, {
       ok: true,
-      license: licenseView(lic),
-      activation: { hwid, created_at: created.created_at },
+      license: { ...licenseView(lic), max_activations: activation.max_activations, expires_at: activation.expires_at },
+      activation: { hwid, created_at: activation.created_at, ...(refreshed ? { refreshed: true } : {}) },
       rate: rateBlock,
     });
   }
@@ -289,7 +304,7 @@ Deno.serve(async (req) => {
       return json(400, { ok: false, error: "missing_key_or_hwid" });
     }
 
-    const lic = await findLicense(licenseKey);
+    const lic = await findLicense(licenseKey, key.owner);
     if (!lic) {
       meta(404);
       return json(404, { ok: false, error: "license_not_found" });
@@ -307,12 +322,13 @@ Deno.serve(async (req) => {
       return json(403, { ok: false, error: "hwid_blocked", reason: block.reason ?? null });
     }
 
-    const { data: activation } = await admin
+    const { data: activation, error: activationError } = await admin
       .from("license_activations")
       .select("id,created_at")
       .eq("license_id", lic.id)
       .eq("hwid", hwid)
       .maybeSingle();
+    if (activationError) throw activationError;
 
     if (!activation) {
       meta(403, { license_id: lic.id });
@@ -320,8 +336,8 @@ Deno.serve(async (req) => {
     }
 
     await Promise.all([
-      admin.from("license_activations").update({ last_seen: new Date().toISOString() }).eq("id", activation.id),
-      admin.from("licenses").update({ last_validated_at: new Date().toISOString() }).eq("id", lic.id),
+      admin.from("license_activations").update({ last_seen: new Date().toISOString() }).eq("id", activation.id).eq("license_id", lic.id),
+      admin.from("licenses").update({ last_validated_at: new Date().toISOString() }).eq("id", lic.id).eq("owner", key.owner),
     ]);
 
     meta(200, { license_id: lic.id });
@@ -343,17 +359,18 @@ Deno.serve(async (req) => {
       return json(400, { ok: false, error: "missing_key_or_hwid" });
     }
 
-    const lic = await findLicense(licenseKey);
+    const lic = await findLicense(licenseKey, key.owner);
     if (!lic) {
       meta(404);
       return json(404, { ok: false, error: "license_not_found" });
     }
 
-    const { count } = await admin
+    const { count, error: deleteError } = await admin
       .from("license_activations")
       .delete({ count: "exact" })
       .eq("license_id", lic.id)
       .eq("hwid", hwid);
+    if (deleteError || count === null) throw deleteError ?? new Error("invalid deactivation count");
 
     meta(200, { license_id: lic.id });
     return json(200, { ok: true, removed: count ?? 0, rate: rateBlock });
@@ -361,4 +378,7 @@ Deno.serve(async (req) => {
 
   meta(404);
   return json(404, { ok: false, error: "not_found", path });
+ } catch (_error) {
+   return json(503, { ok: false, error: "service_unavailable" });
+ }
 });

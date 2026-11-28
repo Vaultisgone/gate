@@ -1,0 +1,29 @@
+.access-content{width:min(100%,380px)}
+.eyebrow{margin:0 0 11px;text-align:center;color:#bababa;font-size:10px;font-weight:700;letter-spacing:.16em}
+.eyebrow span{padding:0 4px;color:#777}
+.intro{margin-bottom:10px;line-height:1.6}
+.gate-status{margin:0 0 23px;text-align:center;color:#adadad;font-size:12px}
+.discord-button{display:flex;justify-content:center;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px;border:1px solid #858aff;border-radius:6px;background:#5865f2;color:white;font-weight:650}
+.discord-button svg{width:20px;height:20px;flex:none}
+.discord-button:hover:not(:disabled){background:#6874f6}
+button:disabled{cursor:not-allowed;opacity:.56}
+.divider{display:flex;align-items:center;gap:12px;color:#aaa;font-size:12px;margin:24px 0}
+.divider::before,.divider::after{content:"";height:1px;background:#ffffff27;flex:1}
+.recovery{border:1px solid #ffffff24;border-radius:6px;background:#0909098a}
+.recovery summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:11px 14px;cursor:pointer;font-size:14px;font-weight:600;list-style:none}
+.recovery summary::-webkit-details-marker{display:none}
+.recovery summary span{color:#bdbdbd;font-size:12px;font-weight:400}
+.recovery summary:focus-visible{outline:2px solid white;outline-offset:3px}
+.recovery[open]{padding-bottom:15px}
+.recovery[open] .tabs,.recovery[open] form,.recovery[open]>.aux{margin-left:14px;margin-right:14px}
+.recovery .tabs{margin-top:8px;margin-bottom:18px}
+.recovery .aux{margin-bottom:0}
+.identity{display:flex;align-items:center;gap:9px;padding:13px 14px;margin:22px 0;border:1px solid #ffffff29;border-radius:6px;background:#111c;font-size:14px;color:#d2d2d2;overflow-wrap:anywhere}
+.identity strong{color:#fff;font-weight:600}
+.identity-dot{width:7px;height:7px;flex:none;border-radius:50%;background:#a3b7a2}
+.reconnect-note{margin:0 0 12px;color:#c7c7c7;font-size:13px}
+.code-input{width:100%;height:48px;padding:8px 12px;background:#101010;color:white;border:1px solid #ffffff60;border-radius:6px}
+.helper{margin:8px 0 12px;font-size:13px;color:#c7c7c7}
+.signout{display:block;min-height:44px;margin:12px auto 0;padding:8px 14px;background:none;border:0;color:#ddd;text-decoration:underline;text-underline-offset:4px}
+.error,.notice{overflow-wrap:anywhere}
+@media(max-width:480px){.access{padding-top:26px}.access-mark{width:86px}.eyebrow{margin-top:8px}}

@@ -9,7 +9,12 @@ const { data: { session } } = await supabase.auth.getSession();
 if (!session) {
   location.replace(basePath);
 } else {
-  render(session);
+  const { data: authorized, error } = await supabase.rpc("discord_gate_authorized");
+  if (error || authorized !== true) {
+    location.replace(`${basePath}index.html`);
+  } else {
+    render(session);
+  }
 }
 
 function render(session) {

@@ -1214,10 +1214,9 @@ async function boot() {
 
   state.session = session;
 
-  const { data: invited } = await supabase.rpc("is_invited", { p_email: session.user.email });
-  if (!invited) {
-    await supabase.auth.signOut();
-    location.replace(`${basePath}?denied=1`);
+  const { data: authorized, error: gateError } = await supabase.rpc("discord_gate_authorized");
+  if (gateError || authorized !== true) {
+    location.replace(`${basePath}index.html`);
     return;
   }
 
