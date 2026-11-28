@@ -11,7 +11,7 @@
 </head>
 <body>
   <div class="app">
-    <aside class="side">
+    <aside class="side" id="side">
       <button class="workspace" id="workspace-btn" type="button">
         <span class="brand-mark">G</span>
         <span class="ws-meta">
@@ -87,6 +87,9 @@
 
     <div class="main">
       <header class="top">
+        <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="Open navigation">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
         <div class="crumbs"><span>Workspace</span><span class="slash">/</span><b id="crumb">Overview</b></div>
 
         <button class="search" id="search-open" type="button">
@@ -109,6 +112,7 @@
     </div>
   </div>
 
+  <div class="side-backdrop" id="side-backdrop" hidden></div>
   <div id="modal-root"></div>
   <div id="toast-root"></div>
 

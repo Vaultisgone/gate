@@ -176,7 +176,7 @@ function barChart(buckets) {
       const h = (b.value / max) * plotH;
       if (h <= 0) return "";
       const x = padL + slot * i + slot / 2 - bw / 2;
-      return `<rect class="bar" x="${x.toFixed(1)}" y="${(padT + plotH - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="1"><title>${b.key}: ${b.value}</title></rect>`;
+      return `<rect class="bar${i === n - 1 ? " last" : ""}" x="${x.toFixed(1)}" y="${(padT + plotH - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="1"><title>${b.key}: ${b.value}</title></rect>`;
     })
     .join("");
 
@@ -631,7 +631,15 @@ function render() {
 function route() {
   const raw = (location.hash || "#/overview").replace(/^#\/?/, "");
   state.route = ROUTES[raw] ? raw : "overview";
+  closeSide();
   render();
+}
+
+function closeSide() {
+  const side = document.getElementById("side");
+  const backdrop = document.getElementById("side-backdrop");
+  if (side) side.classList.remove("open");
+  if (backdrop) backdrop.hidden = true;
 }
 
 /* ---------- modals ---------- */
@@ -1009,6 +1017,13 @@ async function boot() {
   });
 
   $("search-open").addEventListener("click", openSearch);
+
+  $("menu-btn").addEventListener("click", () => {
+    document.getElementById("side").classList.add("open");
+    $("side-backdrop").hidden = false;
+  });
+  $("side-backdrop").addEventListener("click", closeSide);
+  document.querySelectorAll(".nav-item").forEach((a) => a.addEventListener("click", closeSide));
 
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
