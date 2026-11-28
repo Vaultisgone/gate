@@ -4,18 +4,35 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gate — Access</title>
-  <meta name="description" content="Sign in or create an account.">
-  <link rel="stylesheet" href="styles.css">
+  <meta name="description" content="Sign in. Access is by invitation.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="codefall" id="codefall" aria-hidden="true"></div>
+  <img class="watermark" src="assets/mark.png" alt="" aria-hidden="true">
+
   <main class="gate">
     <header class="gate-head">
-      <span class="mark">Gate</span>
+      <a class="stamp" href="./" aria-label="Gate">
+        <img src="assets/mark.png" alt="Gate">
+      </a>
+      <span class="wordmark">GATE</span>
       <h1>Access</h1>
       <p class="lede">Sign in. Access is by invitation.</p>
     </header>
 
     <section class="card">
+      <div class="card-bar">
+        <span class="led"></span>
+        <span>access</span>
+        <span class="grow"></span>
+        <span>invite only</span>
+      </div>
+
       <div class="tabs" role="tablist" aria-label="Mode">
         <button class="tab is-on" id="tab-signin" data-mode="signin" role="tab" aria-selected="true" type="button">Sign in</button>
         <button class="tab" id="tab-signup" data-mode="signup" role="tab" aria-selected="false" type="button">Create account</button>
@@ -55,12 +72,14 @@
     </section>
 
     <footer class="gate-foot">
-      <span>auth on supabase</span>
+      <span><i class="led"></i> api online</span>
       <span id="project">—</span>
+      <span>gate v0.1</span>
     </footer>
   </main>
 
   <script src="config.js"></script>
+  <script src="bg.js?v=1" defer></script>
   <script type="module" src="index.js?v=2"></script>
 </body>
 </html>
