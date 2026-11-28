@@ -2,84 +2,50 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gate — Access</title>
-  <meta name="description" content="Sign in. Access is by invitation.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=2">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Sign in to Vault Studio. Access is by invitation.">
+  <meta name="theme-color" content="#101010">
+  <title>Sign in — Vault Studio</title>
+  <link rel="icon" href="assets/vault-studio.png" type="image/png">
+  <link rel="stylesheet" href="access-live.css?v=1">
+  <link rel="stylesheet" href="strings.css?v=1">
+  <script src="strings.js?v=1" defer></script>
 </head>
 <body>
-  <div class="grain" aria-hidden="true"></div>
-  <div class="codefall" id="codefall" aria-hidden="true"></div>
-  <img class="watermark" src="assets/mark.png" alt="" aria-hidden="true">
-
-  <main class="gate">
-    <header class="gate-head">
-      <a class="stamp" href="./" aria-label="Gate">
-        <img src="assets/mark.png" alt="Gate">
-      </a>
-      <span class="wordmark">GATE</span>
-      <h1>Access</h1>
-      <p class="lede">Sign in. Access is by invitation.</p>
-    </header>
-
-    <section class="card">
-      <div class="card-bar">
-        <span class="led"></span>
-        <span>access</span>
-        <span class="grow"></span>
-        <span>invite only</span>
+  <a href="#auth-form" class="skip">Skip to sign in</a>
+  <div class="mobile-stage" aria-hidden="true"></div>
+  <header class="mast">
+    <a class="brand" href="./">Vault Studio</a>
+    <button class="motion-toggle" type="button" hidden>Pause motion</button>
+  </header>
+  <main class="access">
+    <div class="access-content">
+      <img class="access-mark" src="assets/vault-studio.png" width="128" height="128" alt="">
+      <h1>Sign in</h1>
+      <p class="intro">Vault Studio is invite-only.</p>
+      <div class="tabs" role="tablist" aria-label="Access options">
+        <button class="tab is-on" id="tab-signin" role="tab" aria-selected="true" type="button">Sign in</button>
+        <button class="tab" id="tab-signup" role="tab" aria-selected="false" type="button">Create account</button>
       </div>
-
-      <div class="tabs" role="tablist" aria-label="Mode">
-        <button class="tab is-on" id="tab-signin" data-mode="signin" role="tab" aria-selected="true" type="button">Sign in</button>
-        <button class="tab" id="tab-signup" data-mode="signup" role="tab" aria-selected="false" type="button">Create account</button>
-      </div>
-
       <form id="auth-form" autocomplete="on">
-        <label class="field">
-          <span>Email</span>
-          <input id="email" type="email" required autocomplete="email" placeholder="you@example.com" spellcheck="false">
-        </label>
-        <label class="field">
-          <span>Password</span>
-          <input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="at least 8 characters">
-        </label>
-        <p class="error" id="error" role="alert" hidden></p>
-        <p class="notice" id="notice" hidden></p>
+        <label class="field"><span>Email address</span><input id="email" name="email" type="email" autocomplete="email" required spellcheck="false"></label>
+        <label class="field"><span>Password</span><input id="password" name="password" type="password" minlength="8" autocomplete="current-password" required></label>
+        <p id="error" class="error" role="alert" hidden></p>
+        <p id="notice" class="notice" role="status" hidden></p>
         <button class="go" id="go" type="submit">Sign in</button>
       </form>
-
-      <div class="aux">
-        <button class="link" id="forgot" type="button">Forgot password?</button>
-        <a class="link" id="to-account" href="account.html" hidden>Open account →</a>
-      </div>
-
+      <div class="aux"><button class="link" id="forgot" type="button">Forgot password?</button><a class="link" id="to-account" href="account.html" hidden>Account</a></div>
       <form id="reset-form" hidden>
-        <label class="field">
-          <span>Email</span>
-          <input id="reset-email" type="email" required autocomplete="email" placeholder="you@example.com" spellcheck="false">
-        </label>
-        <p class="error" id="reset-error" role="alert" hidden></p>
-        <p class="notice" id="reset-notice" hidden></p>
+        <label class="field"><span>Email address</span><input id="reset-email" name="email" type="email" autocomplete="email" required spellcheck="false"></label>
+        <p id="reset-error" class="error" role="alert" hidden></p>
+        <p id="reset-notice" class="notice" role="status" hidden></p>
         <button class="go" type="submit">Send reset link</button>
-        <div class="aux">
-          <button class="link" id="back" type="button">← Back to sign in</button>
-        </div>
+        <div class="aux"><button class="link" id="back" type="button">← Back to sign in</button></div>
       </form>
-    </section>
-
-    <footer class="gate-foot">
-      <span><i class="led"></i> api online</span>
-      <span id="project">—</span>
-      <span>gate v0.1</span>
-    </footer>
+      <span id="project" hidden></span>
+    </div>
   </main>
-
   <script src="config.js"></script>
-  <script src="bg.js?v=1" defer></script>
   <script type="module" src="index.js?v=2"></script>
 </body>
 </html>
