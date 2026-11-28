@@ -10,10 +10,10 @@
   --muted: #a3a3a3;
   --dim: #6b6b6b;
   --faint: #4a4a4a;
-  --green: #4ade80;
+  --green: #cfcfcf;
   --red: #f87171;
-  --accent: #c8f560;
-  --accent-dim: rgba(200, 245, 96, 0.12);
+  --accent: #e6e6e6;
+  --accent-dim: rgba(255, 255, 255, 0.1);
   --sans: "Geist", "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --dm: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --mono: "DM Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -158,7 +158,7 @@ svg { display: block; }
   font-size: 9px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #ef5b5b;
+  color: #8a8a8a;
 }
 
 .side-foot {
@@ -408,7 +408,7 @@ h1.page {
   background: var(--accent);
   margin-left: 6px;
   vertical-align: 2px;
-  box-shadow: 0 0 8px rgba(200, 245, 96, 0.6);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
 }
 
 .delta {
@@ -538,7 +538,7 @@ h1.page {
   color: var(--muted);
 }
 
-.chip.ok { color: var(--green); border-color: rgba(74, 222, 128, 0.25); }
+.chip.ok { color: #d9d9d9; border-color: rgba(255, 255, 255, 0.2); }
 .chip.off { color: var(--red); border-color: rgba(248, 113, 113, 0.25); }
 
 .link-btn {
