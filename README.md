@@ -61,6 +61,25 @@ GET https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json
 
 Verify `iss` = `https://<project-ref>.supabase.co/auth/v1`, `aud` = `authenticated`, `exp` in the future. Fetch keys once, verify locally per request.
 
+## API backend
+
+Supabase Edge Function `api` — session validation, license activation with HWID binding, blocks, per-key rate limits. Full contract: [docs/api.md](docs/api.md).
+
+```
+GET  /health
+POST /session/validate
+POST /license/activate
+POST /license/validate
+POST /license/deactivate
+```
+
+Deploy after edits:
+
+```bash
+supabase functions deploy api --remote=<project-ref> --no-verify-jwt --yes
+```
+
+
 ## Project settings
 
 - Email confirmation is **OFF** (`mailer_autoconfirm: true`) so signups get a session instantly. Before real launch: turn it on, configure SMTP.
