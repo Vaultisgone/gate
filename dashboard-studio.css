@@ -15,7 +15,7 @@
   --mono: Consolas, "Courier New", monospace;
 }
 
-body { min-height: 100vh; }
+body { min-height: 100vh; padding-bottom: 64px; }
 .codefall { display: none; }
 .skip-link {
   position: fixed;

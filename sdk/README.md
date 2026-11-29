@@ -127,6 +127,10 @@ The server checks expiry, revocation, HWID, IP, user and app blocks on every cal
 | `invalid_api_key` | deleted key, removed owner, or wrong product |
 | `network_error` / `timeout` | no trustworthy answer; fail closed |
 
+## Protection
+
+Encryption alone cannot stop a local binary from being dumped. The practical stack — packer, hardened build, release hygiene and server-side checks — is in [protection.md](protection.md).
+
 ## Security notes
 
 - Never put a Supabase `service_role` key or the dashboard access code in an app.

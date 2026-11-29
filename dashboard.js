@@ -704,6 +704,9 @@ function renderDownloads() {
       <div class="row"><div class="grow"><div class="nm">C# SDK</div><div class="sub">.NET 6+ · HttpClient + System.Text.Json</div></div><a class="btn-ghost" href="sdk/csharp/VaultAuth.cs" download>download</a></div>
       <div class="row"><div class="grow"><div class="nm">C++ SDK</div><div class="sub">C++17 · libcurl + nlohmann/json</div></div><a class="btn-ghost" href="sdk/cpp/vault_auth.hpp" download>download</a></div>
       <div class="row"><div class="grow"><div class="nm">SDK guide</div><div class="sub">quickstart, errors, HWID notes</div></div><a class="btn-ghost" href="sdk/README.md" target="_blank" rel="noreferrer">open</a></div>
+      <div class="row"><div class="grow"><div class="nm">C++ protection header</div><div class="sub">string masking + debugger checks</div></div><a class="btn-ghost" href="sdk/cpp/vault_protect.hpp" download>download</a></div>
+      <div class="row"><div class="grow"><div class="nm">C# protection helper</div><div class="sub">debugger guard + string masking</div></div><a class="btn-ghost" href="sdk/csharp/VaultProtect.cs" download>download</a></div>
+      <div class="row"><div class="grow"><div class="nm">Protection guide</div><div class="sub">packers, MSVC flags, release hygiene</div></div><a class="btn-ghost" href="sdk/protection.md" target="_blank" rel="noreferrer">open</a></div>
     </div>
     <div class="panel" style="margin-top:16px">
       <div class="panel-bar"><span class="nm">license API base</span><span class="grow"></span><button class="link-btn" id="copy-api">copy</button></div>
@@ -729,7 +732,31 @@ function renderStub(title, overline, body) {
 }
 
 function renderProtection() {
-  renderStub("Code protection", "development", "needs a server-side pipeline: upload a build, obfuscate it, serve a loader. nothing here pretends to do that.");
+  view.innerHTML = `
+    <div class="head-row">
+      <div><span class="kicker">development</span><h1 class="page">Protection</h1></div>
+    </div>
+    <p class="hint-row">no client-side encryption is uncrackable. raise the cost, keep authority on the server.</p>
+    <div class="rows">
+      <div class="row"><div class="grow"><div class="nm">Server authority</div><div class="sub">activate once, validate on heartbeat, revoke and ban on the server</div></div><span class="chip ok">required</span></div>
+      <div class="row"><div class="grow"><div class="nm">Native packer</div><div class="sub">VMProtect / Themida / Enigma — virtualize the license path</div></div><span class="chip">recommended</span></div>
+      <div class="row"><div class="grow"><div class="nm">Build hardening</div><div class="sub">LTCG, CFG, ASLR, code signing, no PDB in the release ZIP</div></div><span class="chip">required</span></div>
+      <div class="row"><div class="grow"><div class="nm">Release hygiene</div><div class="sub">private artifacts, SHA-256, version floor, per-customer tracing</div></div><span class="chip">recommended</span></div>
+      <div class="row"><div class="grow"><div class="nm">Detection and response</div><div class="sub">HWID/IP blocks, revoke, rotate keys, force updates</div></div><span class="chip ok">live</span></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-bar"><span class="nm">drop-in speed bumps</span><span class="grow"></span><a class="link-btn" href="sdk/protection.md" target="_blank" rel="noreferrer">guide</a></div>
+      <div class="panel-foot"><pre class="sdk-code">#include "vault_protect.hpp"
+
+VAULT_GUARD();
+auto key = VAULT_STRING("GT-....");</pre></div>
+    </div>
+    <div class="rows" style="margin-top:16px">
+      <div class="row"><div class="grow"><div class="nm">C++ protect header</div><div class="sub">VAULT_STRING + debugger checks</div></div><a class="btn-ghost" href="sdk/cpp/vault_protect.hpp" download>download</a></div>
+      <div class="row"><div class="grow"><div class="nm">C# protect helper</div><div class="sub">Guard() + string masking</div></div><a class="btn-ghost" href="sdk/csharp/VaultProtect.cs" download>download</a></div>
+    </div>
+    <p class="hint-row">a packer is still required for meaningful anti-dump resistance. encryption alone is not a wall.</p>
+  `;
 }
 
 function renderDiscord() {
