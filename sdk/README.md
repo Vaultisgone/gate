@@ -151,6 +151,19 @@ The server checks expiry, revocation, HWID, IP, user and app blocks on every cal
 
 Encryption alone cannot stop a local binary from being dumped. The practical stack — packer, hardened build, release hygiene and server-side checks — is in [protection.md](protection.md).
 
+## Protection MCP
+
+Agents can run a real packer through the local `protect` MCP instead of clicking a GUI:
+
+```text
+detect_engines()                         # local Themida / VMProtect, signer, version
+protect("themida", "app.exe", "app.packed.exe")
+protect("vmprotect", "app.exe", "app.packed.exe", marker="license_check")
+verify("app.exe", "app.packed.exe")      # exit codes, stdout, sections, string leaks
+```
+
+Install and config: [mcp/protect/README.md](mcp/protect/README.md). The packer binaries stay local; the MCP only invokes them.
+
 ## Security notes
 
 - Never put a Supabase `service_role` key or the dashboard access code in an app.

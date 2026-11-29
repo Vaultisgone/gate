@@ -709,7 +709,7 @@ function renderDownloads() {
 unzip vault-sdk.zip -d vendor/vault-sdk
 npm install ./vendor/vault-sdk/vault-studio-auth-1.0.0.tgz
 pip install ./vendor/vault-sdk/vault_auth_sdk-1.0.0-py3-none-any.whl</pre>
-      <p class="hint-row"><a class="link" href="sdk/install.md" target="_blank" rel="noreferrer">install guide</a> · sha256 <code>2c6b57c469b63366808af4890f5c76f722134c383575f1c4c9eafdc7482eeff3</code></p>
+      <p class="hint-row"><a class="link" href="sdk/install.md" target="_blank" rel="noreferrer">install guide</a> · sha256 <code>bb4746daaa8d43bc9cf022d40f24437f6e70e1313531c0d24539b912b5d714bb</code></p>
     </details>
     <details class="advanced">
       <summary>individual files</summary>

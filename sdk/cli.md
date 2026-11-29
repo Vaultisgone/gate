@@ -69,6 +69,18 @@ vault licenses issue --app "$APP_ID" --email "$EMAIL" --days 30 --json
 
 The CLI prints JSON and exits non-zero on errors. That is enough for an AI agent to call it as a tool.
 
+## Build protection
+
+The bundle also ships `mcp/protect`, a local MCP for Themida and VMProtect:
+
+```text
+protect("themida", "build/app.exe", "release/app.packed.exe")
+protect("vmprotect", "build/app.exe", "release/app.packed.exe", marker="license_check")
+verify("build/app.exe", "release/app.packed.exe")
+```
+
+It runs the vendor command line and checks the packed binary still behaves. Setup: [mcp/protect/README.md](mcp/protect/README.md).
+
 ## Security
 
 - Do not put a human password in an agent config.

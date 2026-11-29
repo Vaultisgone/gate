@@ -123,6 +123,21 @@ The browser is fully inspectable.
 - Keep entitlement checks server-side (RLS, Edge Functions).
 - Treat the publishable key as public; never ship a `service_role` key.
 
+## Agent automation
+
+The `protect` MCP runs the vendor command line so an agent can protect and verify a build without touching the GUI.
+
+```text
+detect_engines()
+protect("themida", "build/app.exe", "release/app.packed.exe")
+protect("vmprotect", "build/app.exe", "release/app.packed.exe", marker="license_check")
+verify("build/app.exe", "release/app.packed.exe")
+```
+
+Themida uses a local `.tmd` project with `/inputfile` and `/outputfile` overrides, so one project protects every build. VMProtect gets a generated `.vmp` project. `verify` runs both binaries with a good and a bad key and fails if exit codes or stdout differ.
+
+The packer binaries stay on the build machine. The MCP finds them, reports their signer and version, and refuses to claim success when the output is missing. Setup: [mcp/protect/README.md](mcp/protect/README.md).
+
 ## Release pipeline
 
 - Build in CI, not on a developer desktop.
