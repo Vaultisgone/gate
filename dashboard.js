@@ -620,11 +620,7 @@ function renderLicenses() {
         </div>
         <span class="chip ${statusClass}">${esc(status)}</span>
         <button class="link-btn" data-copy-lic="${esc(l.key)}">copy</button>
-        ${devices ? `<button class="link-btn" data-devices-lic="${esc(l.id)}">devices</button>` : ""}
-        <button class="link-btn" data-edit-lic="${esc(l.id)}">edit</button>
-        ${l.status === "active"
-          ? `<button class="link-btn danger" data-rev-lic="${esc(l.id)}" data-email="${esc(l.email)}">revoke</button>`
-          : `<button class="link-btn" data-restore-lic="${esc(l.id)}" data-email="${esc(l.email)}">restore</button>`}
+        <button class="link-btn" data-manage-lic="${esc(l.id)}">manage</button>
       </div>`;
     })
     .join("");
@@ -647,18 +643,49 @@ function renderLicenses() {
       (await copy(b.dataset.copyLic)) ? toast("copied", "license key on clipboard") : toast("copy failed", "clipboard unavailable");
     })
   );
-  view.querySelectorAll("[data-devices-lic]").forEach((b) =>
-    b.addEventListener("click", () => showLicenseDevices(b.dataset.devicesLic))
+  view.querySelectorAll("[data-manage-lic]").forEach((b) =>
+    b.addEventListener("click", () => manageLicense(b.dataset.manageLic))
   );
-  view.querySelectorAll("[data-edit-lic]").forEach((b) =>
-    b.addEventListener("click", () => editLicenseExpiry(b.dataset.editLic))
-  );
-  view.querySelectorAll("[data-rev-lic]").forEach((b) =>
-    b.addEventListener("click", () => confirmRevokeLicense(b.dataset.revLic, b.dataset.email))
-  );
-  view.querySelectorAll("[data-restore-lic]").forEach((b) =>
-    b.addEventListener("click", () => restoreLicense(b.dataset.restoreLic, b.dataset.email))
-  );
+}
+
+function manageLicense(id) {
+  const lic = state.licenses.find((item) => item.id === id);
+  if (!lic) return;
+  const devices = state.activations.filter((a) => a.license_id === id).length;
+  const max = lic.max_activations ?? 1;
+  const expired = lic.expires_at && new Date(lic.expires_at).getTime() <= Date.now();
+  const status = lic.status !== "active" ? lic.status : expired ? "expired" : "active";
+  const app = state.apps.find((a) => a.id === lic.app_id)?.name ?? "unassigned";
+  const duration = lic.expires_at ? dateStr(lic.expires_at) : "lifetime";
+
+  $("modal-root").innerHTML = `
+    <div class="modal-back" id="modal-back">
+      <div class="modal">
+        <h3>${esc(lic.email)}</h3>
+        <p class="hint">${esc(app)} · ${esc(lic.plan)} · ${esc(status)}</p>
+        <div class="key-reveal">${esc(lic.key)}</div>
+        <div class="rows">
+          <div class="row"><div class="grow"><div class="nm">expires</div><div class="sub">${esc(duration)}</div></div><button class="link-btn" id="man-edit">edit</button></div>
+          <div class="row"><div class="grow"><div class="nm">devices</div><div class="sub">${devices}/${max} bound</div></div><button class="link-btn" id="man-devices">manage</button></div>
+        </div>
+        <div class="modal-actions">
+          ${devices ? `<button type="button" class="link-btn" id="man-reset">reset devices</button>` : ""}
+          ${lic.status === "active"
+            ? `<button type="button" class="link-btn danger" id="man-revoke">revoke</button>`
+            : `<button type="button" class="link-btn" id="man-restore">restore</button>`}
+          <button type="button" class="btn-primary" id="man-close">done</button>
+        </div>
+      </div>
+    </div>`;
+
+  const close = () => $("modal-root").innerHTML = "";
+  $("modal-back").addEventListener("click", (e) => { if (e.target.id === "modal-back") close(); });
+  $("man-close").addEventListener("click", close);
+  $("man-edit").addEventListener("click", () => { close(); editLicenseExpiry(id); });
+  $("man-devices").addEventListener("click", () => { close(); showLicenseDevices(id); });
+  if ($("man-reset")) $("man-reset").addEventListener("click", () => { close(); confirmResetLicense(id, lic.email); });
+  if ($("man-revoke")) $("man-revoke").addEventListener("click", () => { close(); confirmRevokeLicense(id, lic.email); });
+  if ($("man-restore")) $("man-restore").addEventListener("click", () => { close(); restoreLicense(id, lic.email); });
 }
 
 function renderDownloads() {
@@ -964,15 +991,10 @@ function openNewLicense() {
   const appOptions = state.apps.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("");
   openModal({
     title: "issue license",
-    hint: "the key is bound to one product; duration and device slots are enforced by the API",
+    hint: "email + duration is enough. Defaults: 30 days, one device.",
     body: `
       <label><span>application</span><select id="lic-app" required>${appOptions}</select></label>
       <label><span>email</span><input id="lic-email" type="email" required placeholder="customer@example.com"></label>
-      <label><span>plan</span><select id="lic-plan">
-        <option value="standard">standard</option>
-        <option value="pro">pro</option>
-        <option value="team">team</option>
-      </select></label>
       <label><span>duration</span><select id="lic-duration">
         <option value="1">1 day</option>
         <option value="7">7 days</option>
@@ -981,7 +1003,15 @@ function openNewLicense() {
         <option value="365">1 year</option>
         <option value="0">lifetime</option>
       </select></label>
-      <label><span>device slots</span><input id="lic-max" type="number" min="1" max="100" value="1" required></label>
+      <details class="advanced">
+        <summary>advanced</summary>
+        <label><span>plan</span><select id="lic-plan">
+          <option value="standard">standard</option>
+          <option value="pro">pro</option>
+          <option value="team">team</option>
+        </select></label>
+        <label><span>device slots</span><input id="lic-max" type="number" min="1" max="100" value="1" required></label>
+      </details>
     `,
     submit: "issue",
     onSubmit: async (form, fail) => {

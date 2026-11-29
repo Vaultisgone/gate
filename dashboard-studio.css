@@ -182,3 +182,8 @@ h1.page { font-size: clamp(30px, 4vw, 46px); line-height: 1.12; letter-spacing: 
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
   .panel, .rows, .manifest, .strip, .stub, .menu, .modal, .dropdown { background: #181818; border-color: #aaa; backdrop-filter: none; }
 }
+
+.advanced { margin-top: 4px; border: 1px solid #ffffff1f; border-radius: 6px; padding: 8px 10px; }
+.advanced summary { cursor: pointer; color: #bdbdbd; font-size: 12px; }
+.advanced[open] summary { margin-bottom: 10px; }
+.advanced label { margin-top: 8px; }
