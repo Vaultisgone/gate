@@ -2,37 +2,33 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gate — New password</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=2">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Set a new password for your Vault Studio account.">
+  <meta name="theme-color" content="#101010">
+  <title>New password — Vault Studio</title>
+  <link rel="icon" href="assets/vault-studio.png?v=2" type="image/png">
+  <link rel="stylesheet" href="access-live.css?v=1">
+  <link rel="stylesheet" href="strings.css?v=1">
+  <link rel="stylesheet" href="account-live.css?v=1">
+  <script src="strings.js?v=1" defer></script>
 </head>
 <body>
-  <div class="grain" aria-hidden="true"></div>
-  <div class="codefall" id="codefall" aria-hidden="true"></div>
-  <img class="watermark" src="assets/mark.png?v=2" alt="" aria-hidden="true">
+  <a href="#main" class="skip">Skip to password form</a>
+  <div class="mobile-stage" aria-hidden="true"></div>
 
-  <main class="gate">
-    <header class="gate-head">
-      <a class="stamp" href="./" aria-label="Gate">
-        <img src="assets/mark.png?v=2" alt="Gate">
-      </a>
-      <span class="wordmark">GATE</span>
+  <header class="mast">
+    <a class="brand" href="./">Vault Studio</a>
+    <button class="motion-toggle" type="button" hidden>Pause motion</button>
+  </header>
+
+  <main class="access" id="main">
+    <div class="access-content account-content">
+      <img class="access-mark" src="assets/vault-studio.png?v=2" width="128" height="128" alt="">
+      <p class="eyebrow">VAULT STUDIO <span aria-hidden="true">/</span> RECOVERY</p>
       <h1>New password</h1>
-      <p class="lede">Set one, then sign in with it.</p>
-    </header>
+      <p class="intro">Set one, then sign in with it.</p>
 
-    <section class="card">
-      <div class="card-bar">
-        <span class="led"></span>
-        <span>recovery</span>
-        <span class="grow"></span>
-        <span>single use</span>
-      </div>
-
-      <form id="reset-form">
+      <form class="account-card" id="reset-form">
         <label class="field">
           <span>New password</span>
           <input id="password" type="password" required minlength="8" autocomplete="new-password" placeholder="at least 8 characters">
@@ -41,25 +37,19 @@
           <span>Repeat it</span>
           <input id="password-2" type="password" required minlength="8" autocomplete="new-password" placeholder="same thing again">
         </label>
-        <p class="error" id="error" role="alert" hidden></p>
-        <p class="notice" id="notice" hidden></p>
         <button class="go" id="go" type="submit">Set password</button>
       </form>
+      <p class="error" id="error" role="alert" hidden></p>
+      <p class="notice" id="notice" role="status" hidden></p>
 
       <div class="aux">
         <a class="link" href="./">← back to sign in</a>
       </div>
-    </section>
-
-    <footer class="gate-foot">
-      <span><i class="led"></i> api online</span>
-      <span id="project">—</span>
-      <span>gate v0.1</span>
-    </footer>
+      <span id="project" hidden></span>
+    </div>
   </main>
 
   <script src="config.js"></script>
-  <script src="bg.js?v=1" defer></script>
-  <script type="module" src="reset.js?v=2"></script>
+  <script type="module" src="reset.js?v=3"></script>
 </body>
 </html>

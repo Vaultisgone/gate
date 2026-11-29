@@ -28,6 +28,7 @@ form.addEventListener("submit", async (event) => {
 
   if (err) return setLine(error, humanError(err.message));
 
-  setLine(notice, "Password changed. Taking you to your account…");
-  setTimeout(() => location.assign("./account.html"), 1200);
+  setLine(notice, "Password changed. Returning to sign in…");
+  await supabase.auth.signOut();
+  setTimeout(() => location.assign("./?changed=1"), 800);
 });

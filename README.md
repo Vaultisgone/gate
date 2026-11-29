@@ -11,7 +11,7 @@ Auth portal + developer console for software licensing. Static files on Vercel, 
 | `index.html` | Discord sign-in, private access code, email recovery, password reset |
 | `reset.html` | Set a new password from the recovery email |
 | `dashboard.html` | Console: overview, applications, users, notifications, API keys, licenses, downloads, search |
-| `account.html` | Raw session view: user id, JWT, project config |
+| `account.html` | Account details and sign out; no session token is displayed |
 
 ## Console features
 
@@ -35,7 +35,7 @@ reset.html / reset.js        password recovery
 dashboard.html               console shell
 dashboard.js                 router, views, modals, charts, search
 dashboard.css                console styling
-account.html / account.js    session inspector
+account.html / account.js    account details and sign out
 common.js                    supabase client + helpers
 config.js                    project URL + publishable key (public by design)
 supabase/schema.sql          profiles, RLS, signup trigger

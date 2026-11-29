@@ -24,8 +24,13 @@ button:disabled{cursor:not-allowed;opacity:.56}
 .identity strong{color:#fff;font-weight:600}
 .identity-dot{width:7px;height:7px;flex:none;border-radius:50%;background:#a3b7a2}
 .reconnect-note{margin:0 0 12px;color:#c7c7c7;font-size:13px}
-.code-input{width:100%;height:48px;padding:8px 12px;background:#101010;color:white;border:1px solid #ffffff60;border-radius:6px}
+.code-field{position:relative}
+.code-input{width:100%;height:48px;padding:8px 64px 8px 12px;background:#101010;color:white;border:1px solid #ffffff60;border-radius:6px}
+.code-reveal{position:absolute;right:4px;top:50%;transform:translateY(-50%);min-height:38px;padding:6px 10px;border:0;background:none;color:#bdbdbd;font:12px system-ui;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.code-reveal:hover{color:#fff}
 .helper{margin:8px 0 12px;font-size:13px;color:#c7c7c7}
+.auth-notice{text-align:center;margin:-8px 0 18px;font-size:13px;color:#d6d6d6}
+.access-foot{margin:22px 0 0;text-align:center;color:#8f8f8f;font-size:11px;line-height:1.6}
 .signout{display:block;min-height:44px;margin:12px auto 0;padding:8px 14px;background:none;border:0;color:#ddd;text-decoration:underline;text-underline-offset:4px}
 .error,.notice{overflow-wrap:anywhere}
 @media(max-width:480px){.access{padding-top:26px}.access-mark{width:86px}.eyebrow{margin-top:8px}}

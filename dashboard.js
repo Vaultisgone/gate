@@ -445,7 +445,7 @@ function downloadCsv() {
   const blob = new Blob([csv(rows)], { type: "text/csv" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `gate-${state.tab}-${state.range}d.csv`;
+  a.download = `vault-studio-${state.tab}-${state.range}d.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
 }
@@ -1608,7 +1608,7 @@ function paintUser(session) {
   const name = email.split("@")[0] || "workspace";
   $("ws-name").textContent = `${name}'s workspace`;
   $("avatar").textContent = (email[0] || "G").toUpperCase();
-  document.title = "Gate — Console";
+  document.title = "Vault Studio — Console";
 }
 
 async function boot() {

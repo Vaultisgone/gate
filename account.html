@@ -2,77 +2,51 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gate — Account</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=2">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Your Vault Studio account and session details.">
+  <meta name="theme-color" content="#101010">
+  <title>Account — Vault Studio</title>
+  <link rel="icon" href="assets/vault-studio.png?v=2" type="image/png">
+  <link rel="stylesheet" href="access-live.css?v=1">
+  <link rel="stylesheet" href="strings.css?v=1">
+  <link rel="stylesheet" href="account-live.css?v=1">
+  <script src="strings.js?v=1" defer></script>
 </head>
 <body>
-  <div class="grain" aria-hidden="true"></div>
-  <div class="codefall" id="codefall" aria-hidden="true"></div>
-  <img class="watermark" src="assets/mark.png?v=2" alt="" aria-hidden="true">
+  <a href="#main" class="skip">Skip to account</a>
+  <div class="mobile-stage" aria-hidden="true"></div>
 
-  <main class="gate wide">
-    <header class="gate-head">
-      <a class="stamp" href="./" aria-label="Gate">
-        <img src="assets/mark.png?v=2" alt="Gate">
-      </a>
-      <span class="wordmark">GATE</span>
+  <header class="mast">
+    <a class="brand" href="./">Vault Studio</a>
+    <button class="motion-toggle" type="button" hidden>Pause motion</button>
+  </header>
+
+  <main class="access" id="main">
+    <div class="access-content account-content">
+      <img class="access-mark" src="assets/vault-studio.png?v=2" width="128" height="128" alt="">
+      <p class="eyebrow">VAULT STUDIO <span aria-hidden="true">/</span> ACCOUNT</p>
       <h1>Account</h1>
-      <p class="lede">Signed in as <strong id="who">…</strong></p>
-    </header>
+      <p class="intro">Signed in as <strong id="who">…</strong></p>
 
-    <section class="card">
-      <div class="card-bar">
-        <span class="led"></span>
-        <span>identity</span>
-        <span class="grow"></span>
-        <span>owner</span>
-      </div>
-      <dl class="kv">
-        <div><dt>email</dt><dd id="v-email">—</dd></div>
-        <div><dt>user id</dt><dd id="v-id" class="mono">—</dd></div>
-        <div><dt>created</dt><dd id="v-created">—</dd></div>
-        <div><dt>last sign-in</dt><dd id="v-signed">—</dd></div>
-      </dl>
-    </section>
+      <section class="account-card" aria-label="Account details">
+        <dl class="account-kv">
+          <div><dt>Email</dt><dd id="v-email">—</dd></div>
+          <div><dt>User ID</dt><dd id="v-id" class="mono">—</dd></div>
+          <div><dt>Created</dt><dd id="v-created">—</dd></div>
+          <div><dt>Last sign-in</dt><dd id="v-signed">—</dd></div>
+        </dl>
+      </section>
 
-    <section class="card">
-      <div class="card-bar">
-        <span class="led"></span>
-        <span>session</span>
-        <span class="grow"></span>
-        <span>bearer</span>
+      <div class="account-actions">
+        <a class="go" href="dashboard.html">Back to console</a>
+        <button class="link danger" id="signout" type="button">Sign out</button>
       </div>
-      <p class="card-note">
-        Send this token as <code>Authorization: Bearer …</code> to your server, or use the
-        publishable key to call Supabase directly from a client.
-      </p>
-      <dl class="kv">
-        <div><dt>project url</dt><dd id="v-url" class="mono">—</dd></div>
-        <div><dt>publishable key</dt><dd id="v-key" class="mono">—</dd></div>
-      </dl>
-      <div class="token-block">
-        <div class="token-head">
-          <span>access token</span>
-          <button class="link" id="copy-token" type="button">copy</button>
-        </div>
-        <pre id="v-token">—</pre>
-      </div>
-      <button class="ghost" id="signout" type="button">Sign out</button>
-    </section>
-
-    <footer class="gate-foot">
-      <a class="link" href="./">← back</a>
-      <span id="project">—</span>
-      <span>gate v0.1</span>
-    </footer>
+      <p class="account-foot">Only account details are shown here.</p>
+      <span id="project" hidden></span>
+    </div>
   </main>
 
   <script src="config.js"></script>
-  <script src="bg.js?v=1" defer></script>
-  <script type="module" src="account.js?v=3"></script>
+  <script type="module" src="account.js?v=4"></script>
 </body>
 </html>

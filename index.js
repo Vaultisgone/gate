@@ -7,6 +7,7 @@ const signedIn = $("signed-in");
 const gateHeading = $("gate-heading");
 const gateIntro = $("gate-intro");
 const gateStatus = $("gate-status");
+const authNotice = $("auth-notice");
 const discordSignin = $("discord-signin");
 const discordError = $("discord-error");
 const reconnect = $("reconnect");
@@ -14,6 +15,7 @@ const linkDiscord = $("link-discord");
 const reconnectNote = $("reconnect-note");
 const codeForm = $("code-form");
 const codeInput = $("access-code");
+const codeReveal = $("code-reveal");
 const codeError = $("code-error");
 const codeNotice = $("code-notice");
 const codeSubmit = $("code-submit");
@@ -39,7 +41,7 @@ function capture(session) {
   if (session?.provider_token) providerToken = session.provider_token;
 }
 
-function showSignedOut(message = "") {
+function showSignedOut(message = "", notice = "") {
   codeReady = false;
   setBusy(false);
   signedOut.hidden = false;
@@ -48,8 +50,12 @@ function showSignedOut(message = "") {
   gateHeading.textContent = "Sign in";
   gateIntro.textContent = "Continue with Discord, then enter your private access code.";
   setLine(discordError, message);
+  setLine(authNotice, notice);
   setLine(codeError, "");
   setLine(codeNotice, "");
+  codeInput.type = "password";
+  codeReveal.textContent = "Show";
+  codeReveal.setAttribute("aria-label", "Show access code");
 }
 
 function showSignedIn(session, hasProviderToken, hasDiscordIdentity = false) {
@@ -62,8 +68,12 @@ function showSignedIn(session, hasProviderToken, hasDiscordIdentity = false) {
     ? "Discord is connected. Enter your private access code to unlock the console."
     : "Verify Discord on this account before entering your private access code.";
   $("identity-label").textContent = session.user.email || session.user.id;
+  setLine(authNotice, "");
   setLine(codeError, "");
   setLine(codeNotice, "");
+  codeInput.type = "password";
+  codeReveal.textContent = "Show";
+  codeReveal.setAttribute("aria-label", "Show access code");
   reconnect.hidden = hasProviderToken || !hasDiscordIdentity;
   linkDiscord.hidden = hasProviderToken || hasDiscordIdentity;
   reconnectNote.hidden = hasProviderToken;
@@ -145,6 +155,14 @@ async function startDiscord() {
 
 discordSignin.addEventListener("click", startDiscord);
 reconnect.addEventListener("click", startDiscord);
+codeReveal.addEventListener("click", () => {
+  const visible = codeInput.type === "text";
+  codeInput.type = visible ? "password" : "text";
+  codeReveal.textContent = visible ? "Show" : "Hide";
+  codeReveal.setAttribute("aria-label", visible ? "Show access code" : "Hide access code");
+  codeInput.focus();
+});
+
 linkDiscord.addEventListener("click", async () => {
   if (busy) return;
   setBusy(true);
@@ -344,13 +362,16 @@ if (initialError) {
 } else if (initial.session) {
   await evaluate(initial.session);
 } else {
-  const denied = new URLSearchParams(location.search).get("denied");
+  const params = new URLSearchParams(location.search);
+  const denied = params.get("denied");
+  const changed = params.get("changed");
   showSignedOut(
     window.__bootAuthError
       ? "Discord sign-in was not completed. If your Discord email is not invited, ask an owner for access."
       : denied
         ? "Access revoked."
-        : ""
+        : "",
+    changed ? "Password changed. Sign in with the new one." : ""
   );
 }
 

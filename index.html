@@ -9,7 +9,7 @@
   <link rel="icon" href="assets/vault-studio.png?v=2" type="image/png">
   <link rel="stylesheet" href="access-live.css?v=1">
   <link rel="stylesheet" href="strings.css?v=1">
-  <link rel="stylesheet" href="access-gate.css?v=2">
+  <link rel="stylesheet" href="access-gate.css?v=3">
   <script src="strings.js?v=1" defer></script>
   <script>
     (() => {
@@ -34,6 +34,7 @@
       <h1 id="gate-heading">Sign in</h1>
       <p class="intro" id="gate-intro">Continue with Discord, then enter your private access code.</p>
       <p class="gate-status" id="gate-status" role="status">Checking your session…</p>
+      <p class="auth-notice" id="auth-notice" role="status" hidden></p>
 
       <section id="signed-out" hidden>
         <button class="discord-button" id="discord-signin" type="button">
@@ -77,7 +78,10 @@
         </button>
         <form id="code-form" autocomplete="off">
           <label class="field" for="access-code"><span>Private access code</span></label>
-          <input id="access-code" name="code" class="code-input" type="text" autocomplete="off" spellcheck="false" maxlength="256" required aria-describedby="code-help">
+          <div class="code-field">
+            <input id="access-code" name="code" class="code-input" type="password" autocomplete="off" spellcheck="false" maxlength="256" required aria-describedby="code-help">
+            <button class="code-reveal" id="code-reveal" type="button" aria-label="Show access code">Show</button>
+          </div>
           <p class="helper" id="code-help">Enter the code from your desktop access file.</p>
           <p id="code-error" class="error" role="alert" hidden></p>
           <p id="code-notice" class="notice" role="status" hidden></p>
@@ -86,11 +90,12 @@
         <button class="signout" id="signout" type="button">Sign out</button>
       </section>
 
+      <p class="access-foot">Invite-only · Discord verification · Private access code</p>
       <span id="project" hidden></span>
     </div>
   </main>
 
   <script src="config.js"></script>
-  <script type="module" src="index.js?v=4"></script>
+  <script type="module" src="index.js?v=5"></script>
 </body>
 </html>
