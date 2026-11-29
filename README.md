@@ -1,6 +1,6 @@
 # Gate
 
-Auth portal + developer console for an app or a server. Static files on GitHub Pages, identity and data on Supabase.
+Auth portal + developer console for software licensing. Static files on Vercel, identity and data on Supabase.
 
 `index.html` is the door. `dashboard.html` is the console behind it.
 
@@ -8,7 +8,7 @@ Auth portal + developer console for an app or a server. Static files on GitHub P
 
 | Page | What it does |
 |---|---|
-| `index.html` | Sign in, create account, request a password reset |
+| `index.html` | Discord sign-in, private access code, email recovery, password reset |
 | `reset.html` | Set a new password from the recovery email |
 | `dashboard.html` | Console: overview, applications, users, notifications, API keys, licenses, downloads, search |
 | `account.html` | Raw session view: user id, JWT, project config |
@@ -16,9 +16,9 @@ Auth portal + developer console for an app or a server. Static files on GitHub P
 ## Console features
 
 - **Overview** — active sessions, total users, licenses, requests today; 7/14/30/90-day ranges; activity chart with Sessions / Users / Licenses / Blocks tabs; CSV export.
-- **Applications** — create and delete apps; each app owns its keys.
+- **Applications** — create and delete products; each app owns its keys and licenses.
 - **API keys** — generate `gt_live_…` keys. The full key is shown once; only its SHA-256 hash and prefix reach the database. Revoke at any time.
-- **Licenses** — issue `GT-XXXX-…` keys bound to an email and plan; revoke flips status without deleting history.
+- **Licenses** — issue `GT-XXXX-…` keys bound to one product, email, plan, duration and device-slot limit. Copy the key, reset device slots, revoke, or restore without deleting history.
 - **Users** — aggregate signups only, via a security-definer function. Row-level security keeps profile rows private to their owner.
 - **Notifications** — event stream: sign-ins, licenses issued, blocks, requests.
 - **Search** — Ctrl/⌘ + K palette over navigation and applications.
@@ -46,20 +46,22 @@ supabase/dashboard.sql       apps, api_keys, licenses, events, RPC aggregates
 | Table | Owner-only RLS | Purpose |
 |---|---|---|
 | `profiles` | yes | one row per auth user, written by trigger |
-| `apps` | yes | applications in the workspace |
+| `apps` | yes | products in the workspace |
 | `api_keys` | yes | name, app, prefix, SHA-256 hash |
-| `licenses` | yes | email, plan, key, status |
+| `licenses` | yes | app, email, plan, key, duration (`expires_at`), device limit, status |
+| `license_activations` | yes, via license | HWID bindings and last-seen timestamps |
 | `events` | yes | session / license / block / request telemetry |
 
 `user_stats()` and `user_daily(days)` are security-definer SQL functions that return counts only — no rows, no emails.
 
-## Access model (invite-only)
+## Access model
 
-- `public.allowed_emails` is the door list. A trigger on `auth.users` rejects any email that is not on it, so open signup is dead even through the raw API.
-- The auth page pre-checks `is_invited(email)` and shows a clean "ask an admin" message instead of a database error.
-- The console re-checks on boot: a signed-in account that is no longer invited gets signed out and bounced to `/?denied=1`.
-- Admins manage the list in **Workspace → Members** (add email + role, remove). `public.is_admin()` + RLS enforce that only admins can read or write invites.
-- Seeded admins: `kael.test@example.com` (test account) and `mohammedirik444@gmail.com`. Remove the test account before real use.
+- Discord OAuth is the login. After Discord, the browser calls the `discord-gate` Edge Function with a fresh Discord provider token and the private access code.
+- The function verifies the Supabase JWT, the Discord identity, the code, and the current session, then writes a **session-bound** grant. The grant expires after 12 hours.
+- Every protected table has a restrictive `discord_gate_authorized()` policy. Knowing a Supabase URL and publishable key is not enough to read console data.
+- `public.allowed_emails` remains the invite list. The signup trigger rejects an uninvited email, and the gate also re-checks current membership and confirmed email.
+- Admins manage the list in **Workspace → Members** (add email + role, remove). Manual Discord linking is enabled for an existing account whose Discord email differs.
+- The old test admin is removed from the invite list; its user row is preserved. `mohammedirik444@gmail.com` is the owner admin.
 
 ## Token verification (server side)
 
@@ -71,7 +73,7 @@ Verify `iss` = `https://<project-ref>.supabase.co/auth/v1`, `aud` = `authenticat
 
 ## API backend
 
-Supabase Edge Function `api` — session validation, license activation with HWID binding, blocks, per-key rate limits. Full contract: [docs/api.md](docs/api.md).
+Supabase Edge Function `api` — session validation, product-scoped timed licenses, HWID binding, blocks, per-key rate limits. Contract: [docs/api.md](docs/api.md). Cheat/client integration: [docs/client-auth.md](docs/client-auth.md).
 
 ```
 GET  /health
@@ -91,19 +93,20 @@ supabase functions deploy api --remote=<project-ref> --no-verify-jwt --yes
 
 ## Project settings
 
-- Email confirmation is **OFF** (`mailer_autoconfirm: true`) so signups get a session instantly. Before real launch: turn it on, configure SMTP.
-- Site URL: `https://vaultisgone.github.io/gate/`; redirect allow-list includes `http://localhost:8123/**` for local work.
+- Email confirmation is **ON**. Custom SMTP is still required for reliable delivery in production.
+- Site URL: `https://vault-studio-tau.vercel.app/`; redirect allow-list also includes the GitHub Pages path and `http://localhost:8123/**`.
+- Discord OAuth is enabled; manual identity linking is enabled for accounts whose Discord email differs.
 - Signup rate limits are per-IP, on by default.
 
 ## Deploy
 
-Pages serves `main` at the repo root. Push and it rebuilds.
+Vercel is deployed with the CLI from the repo root; `supabase/` and docs are excluded by `.vercelignore`.
 
 ```bash
-git push
+vercel deploy . --project vault-studio --scope <team> --prod
 ```
 
-Live: https://vaultisgone.github.io/gate/
+Live: https://vault-studio-tau.vercel.app/
 
 ## Local preview
 

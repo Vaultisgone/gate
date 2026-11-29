@@ -12,7 +12,7 @@ function fixture() {
       api_keys: [{ id: 'key-id', owner: 'owner', app_id: 'app', name: 'key', prefix: 'gt', rate_limit_per_min: 120 }],
       allowed_emails: [{ email: 'member@example.com' }],
       apps: [{ id: 'app', owner: 'owner', name: 'Example' }],
-      licenses: [{ id: 'lic', owner: 'owner', key: 'license', email: 'x@example.com', plan: 'standard', status: 'active', max_activations: 1, expires_at: null }],
+      licenses: [{ id: 'lic', owner: 'owner', app_id: 'app', key: 'license', email: 'x@example.com', plan: 'standard', status: 'active', max_activations: 1, expires_at: null }],
       license_activations: [], blocks: [], events: [],
     },
     rate: { data: [{ allowed: true, used: 1, reset_at: '2026-01-01T00:01:00Z' }], error: null },
@@ -117,6 +117,16 @@ test('every license route rejects another owner’s license', async () => {
     const lookup = state.calls.find(c => c.table === 'licenses');
     assert.ok(lookup.filters.some(([k, v]) => k === 'owner' && v === 'owner'));
     assert.equal(state.calls.some(c => c.table === 'license_activations'), false);
+  }
+});
+
+test('license routes are scoped to the API key application', async () => {
+  for (const path of ['/license/activate', '/license/validate', '/license/deactivate', '/license/reset']) {
+    const { state, request } = fixture();
+    state.rows.licenses[0].app_id = 'another-app';
+    assert.equal((await request(path)).status, 404);
+    assert.equal(state.rows.license_activations.length, 0);
+    assert.equal(state.calls.some(c => c.table === 'license_activations' && c.op !== 'select'), false);
   }
 });
 

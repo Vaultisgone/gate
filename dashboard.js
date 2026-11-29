@@ -64,6 +64,7 @@ const state = {
   apps: [],
   keys: [],
   licenses: [],
+  activations: [],
   events: [],
   userStats: { total: 0, last30: 0 },
   userDaily: [],
@@ -105,10 +106,11 @@ const GROUPS = {
 /* ---------- data ---------- */
 
 async function loadAll() {
-  const [apps, keys, licenses, events, stats, daily] = await Promise.all([
+  const [apps, keys, licenses, activations, events, stats, daily] = await Promise.all([
     supabase.from("apps").select("*").order("created_at", { ascending: false }),
     supabase.from("api_keys").select("*").order("created_at", { ascending: false }),
     supabase.from("licenses").select("*").order("created_at", { ascending: false }),
+    supabase.from("license_activations").select("*").order("created_at", { ascending: false }),
     supabase.from("events").select("*").order("created_at", { ascending: false }).limit(300),
     supabase.rpc("user_stats"),
     supabase.rpc("user_daily", { p_days: 90 }),
@@ -117,6 +119,7 @@ async function loadAll() {
   if (apps.error) console.error("apps", apps.error);
   if (keys.error) console.error("keys", keys.error);
   if (licenses.error) console.error("licenses", licenses.error);
+  if (activations.error) console.error("license_activations", activations.error);
   if (events.error) console.error("events", events.error);
   if (stats.error) console.error("user_stats", stats.error);
   if (daily.error) console.error("user_daily", daily.error);
@@ -124,6 +127,7 @@ async function loadAll() {
   state.apps = apps.data ?? [];
   state.keys = keys.data ?? [];
   state.licenses = licenses.data ?? [];
+  state.activations = activations.data ?? [];
   state.events = events.data ?? [];
   state.userStats = stats.data ?? { total: 0, last30: 0 };
   state.userDaily = daily.data ?? [];
@@ -584,15 +588,31 @@ function renderKeys() {
 }
 
 function renderLicenses() {
+  const appName = (id) => state.apps.find((a) => a.id === id)?.name ?? "unassigned";
+
   const rows = state.licenses
-    .map(
-      (l) => `<div class="row">
-        <div class="grow"><div class="nm">${esc(l.email)}</div><div class="sub">${esc(l.plan)} · ${esc(l.key)}</div></div>
-        <span class="chip ${l.status === "active" ? "ok" : "off"}">${esc(l.status)}</span>
+    .map((l) => {
+      const devices = state.activations.filter((a) => a.license_id === l.id).length;
+      const max = l.max_activations ?? 1;
+      const expired = l.expires_at && new Date(l.expires_at).getTime() <= Date.now();
+      const status = l.status !== "active" ? l.status : expired ? "expired" : "active";
+      const statusClass = status === "active" ? "ok" : "off";
+      const duration = l.expires_at ? dateStr(l.expires_at) : "lifetime";
+
+      return `<div class="row">
+        <div class="grow">
+          <div class="nm">${esc(l.email)}</div>
+          <div class="sub">${esc(appName(l.app_id))} · ${esc(l.plan)} · ${esc(l.key)}</div>
+          <div class="sub">${esc(duration)} · ${devices}/${max} devices</div>
+        </div>
+        <span class="chip ${statusClass}">${esc(status)}</span>
         <button class="link-btn" data-copy-lic="${esc(l.key)}">copy</button>
-        ${l.status === "active" ? `<button class="link-btn danger" data-rev-lic="${esc(l.id)}" data-email="${esc(l.email)}">revoke</button>` : ""}
-      </div>`
-    )
+        ${devices ? `<button class="link-btn" data-reset-lic="${esc(l.id)}" data-email="${esc(l.email)}">reset</button>` : ""}
+        ${l.status === "active"
+          ? `<button class="link-btn danger" data-rev-lic="${esc(l.id)}" data-email="${esc(l.email)}">revoke</button>`
+          : `<button class="link-btn" data-restore-lic="${esc(l.id)}" data-email="${esc(l.email)}">restore</button>`}
+      </div>`;
+    })
     .join("");
 
   view.innerHTML = `
@@ -603,7 +623,7 @@ function renderLicenses() {
       </div>
       <div class="tools"><button class="btn-primary" id="new-lic">${icon("plus", 12)} license</button></div>
     </div>
-    <p class="hint-row">revoke flips status, keeps the record</p>
+    <p class="hint-row">each key belongs to a product; duration and device slots are enforced by the API</p>
     <div class="rows">${rows || `<div class="empty">no licenses yet</div>`}</div>
   `;
 
@@ -613,8 +633,14 @@ function renderLicenses() {
       (await copy(b.dataset.copyLic)) ? toast("copied", "license key on clipboard") : toast("copy failed", "clipboard unavailable");
     })
   );
+  view.querySelectorAll("[data-reset-lic]").forEach((b) =>
+    b.addEventListener("click", () => confirmResetLicense(b.dataset.resetLic, b.dataset.email))
+  );
   view.querySelectorAll("[data-rev-lic]").forEach((b) =>
     b.addEventListener("click", () => confirmRevokeLicense(b.dataset.revLic, b.dataset.email))
+  );
+  view.querySelectorAll("[data-restore-lic]").forEach((b) =>
+    b.addEventListener("click", () => restoreLicense(b.dataset.restoreLic, b.dataset.email))
   );
 }
 
@@ -911,34 +937,64 @@ function showKeyReveal(key) {
 }
 
 function openNewLicense() {
+  if (!state.apps.length) {
+    toast("no applications", "create a product before issuing a license");
+    location.hash = "#/applications";
+    return;
+  }
+
+  const appOptions = state.apps.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("");
   openModal({
     title: "issue license",
-    hint: "generates a key bound to an email; revoking flips it off without deleting the record",
+    hint: "the key is bound to one product; duration and device slots are enforced by the API",
     body: `
+      <label><span>application</span><select id="lic-app" required>${appOptions}</select></label>
       <label><span>email</span><input id="lic-email" type="email" required placeholder="customer@example.com"></label>
       <label><span>plan</span><select id="lic-plan">
         <option value="standard">standard</option>
         <option value="pro">pro</option>
         <option value="team">team</option>
       </select></label>
+      <label><span>duration</span><select id="lic-duration">
+        <option value="1">1 day</option>
+        <option value="7">7 days</option>
+        <option value="30" selected>30 days</option>
+        <option value="90">90 days</option>
+        <option value="365">1 year</option>
+        <option value="0">lifetime</option>
+      </select></label>
+      <label><span>device slots</span><input id="lic-max" type="number" min="1" max="100" value="1" required></label>
     `,
     submit: "issue",
     onSubmit: async (form, fail) => {
+      const appId = form.querySelector("#lic-app").value;
       const email = form.querySelector("#lic-email").value.trim();
       const plan = form.querySelector("#lic-plan").value;
+      const days = Number(form.querySelector("#lic-duration").value);
+      const max = Number(form.querySelector("#lic-max").value);
+      if (!appId) return fail("application required");
       if (!email) return fail("email required");
+      if (!Number.isInteger(max) || max < 1 || max > 100) return fail("device slots must be 1–100");
 
       const bytes = crypto.getRandomValues(new Uint8Array(8));
       const hex = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
       const key = `GT-${hex.slice(0, 4)}-${hex.slice(4, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}`;
+      const expiresAt = days > 0 ? new Date(Date.now() + days * 86_400_000).toISOString() : null;
 
-      const { error } = await supabase.from("licenses").insert({ email, plan, key });
+      const { error } = await supabase.from("licenses").insert({
+        app_id: appId,
+        email,
+        plan,
+        key,
+        max_activations: max,
+        expires_at: expiresAt,
+      });
       if (error) return fail(error.message);
-      await supabase.from("events").insert({ type: "license", meta: { email, plan } });
+      await supabase.from("events").insert({ type: "license", meta: { email, plan, app_id: appId, days, devices: max } });
 
       closeModal();
       await loadAll();
-      toast("license issued", `${email} · ${plan}`);
+      toast("license issued", `${email} · ${days > 0 ? `${days}d` : "lifetime"}`);
       render();
     },
   });
@@ -976,6 +1032,34 @@ function confirmRevokeLicense(id, email) {
       render();
     },
   });
+}
+
+function confirmResetLicense(id, email) {
+  openModal({
+    title: "reset devices",
+    hint: `every device bound to ${esc(email)} loses its slot — the license stays`,
+    body: "",
+    submit: "reset",
+    onSubmit: async (_form, fail) => {
+      const { error, count } = await supabase
+        .from("license_activations")
+        .delete({ count: "exact" })
+        .eq("license_id", id);
+      if (error) return fail(error.message);
+      closeModal();
+      await loadAll();
+      toast("devices reset", `${count ?? 0} slot${count === 1 ? "" : "s"} cleared`);
+      render();
+    },
+  });
+}
+
+async function restoreLicense(id, email) {
+  const { error } = await supabase.from("licenses").update({ status: "active" }).eq("id", id);
+  if (error) return toast("restore failed", error.message);
+  await loadAll();
+  toast("license restored", email);
+  render();
 }
 
 function confirmDeleteApp(id, name) {

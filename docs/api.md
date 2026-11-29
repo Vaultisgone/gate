@@ -42,7 +42,7 @@ Bind a license key to a device. Re-calling with the same `hwid` refreshes it ins
 { "key": "GT-ECEB-264C-E415-1201", "hwid": "machine-fingerprint" }
 ```
 
-Returns `license` (plan, email, max_activations, expires_at) and `activation` (hwid, created_at).
+Returns `license` (plan, email, max_activations, expires_at) and `activation` (hwid, created_at). The license must belong to the API key’s application; legacy unassigned licenses remain usable by their owner’s keys.
 
 ### POST /license/validate
 

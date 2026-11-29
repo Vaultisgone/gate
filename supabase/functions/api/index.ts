@@ -127,6 +127,7 @@ async function findBlock(appId: string | null, userId?: string | null, hwid?: st
 type License = {
   id: string;
   owner: string;
+  app_id: string | null;
   email: string;
   plan: string;
   key: string;
@@ -135,15 +136,20 @@ type License = {
   expires_at: string | null;
 };
 
-async function findLicense(key: string, owner: string) {
+// A license is scoped to its product when both sides have an app. Legacy
+// licenses with no app_id remain usable by their owner's keys.
+async function findLicense(key: string, owner: string, appId: string | null) {
   const { data, error } = await admin
     .from("licenses")
-    .select("id,owner,email,plan,key,status,max_activations,expires_at")
+    .select("id,owner,app_id,email,plan,key,status,max_activations,expires_at")
     .eq("key", key)
     .eq("owner", owner)
     .maybeSingle();
   if (error) throw error;
-  return (data as License) ?? null;
+  const license = (data as License) ?? null;
+  if (!license) return null;
+  if (appId && license.app_id && license.app_id !== appId) return null;
+  return license;
 }
 
 const licenseError = (lic: License) => {
@@ -236,7 +242,7 @@ Deno.serve(async (req) => {
       return json(400, { ok: false, error: "missing_key_or_hwid" });
     }
 
-    const lic = await findLicense(licenseKey, key.owner);
+    const lic = await findLicense(licenseKey, key.owner, key.app_id);
     if (!lic) {
       meta(404);
       return json(404, { ok: false, error: "license_not_found" });
@@ -304,7 +310,7 @@ Deno.serve(async (req) => {
       return json(400, { ok: false, error: "missing_key_or_hwid" });
     }
 
-    const lic = await findLicense(licenseKey, key.owner);
+    const lic = await findLicense(licenseKey, key.owner, key.app_id);
     if (!lic) {
       meta(404);
       return json(404, { ok: false, error: "license_not_found" });
@@ -359,7 +365,7 @@ Deno.serve(async (req) => {
       return json(400, { ok: false, error: "missing_key_or_hwid" });
     }
 
-    const lic = await findLicense(licenseKey, key.owner);
+    const lic = await findLicense(licenseKey, key.owner, key.app_id);
     if (!lic) {
       meta(404);
       return json(404, { ok: false, error: "license_not_found" });
@@ -396,7 +402,7 @@ Deno.serve(async (req) => {
       return json(400, { ok: false, error: "invalid_hwid" });
     }
 
-    const lic = await findLicense(licenseKey, key.owner);
+    const lic = await findLicense(licenseKey, key.owner, key.app_id);
     if (!lic) {
       meta(404);
       return json(404, { ok: false, error: "license_not_found" });
