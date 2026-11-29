@@ -70,6 +70,26 @@ VAULT_VMP_END();
 
 Mark the license check, the string decode path, and the guard. Do not virtualize the whole app; it hurts size and performance. Enable VMProtect string encryption/import protection, remove debug info/paths, and sign the packed binary.
 
+### Themida markers
+
+A licensed Themida SDK also works:
+
+```cpp
+#include "vault_themida.hpp"
+
+VAULT_THEMIDA_BEGIN();
+auto result = auth.activate(key);
+VAULT_THEMIDA_END();
+```
+
+- `VAULT_THEMIDA_BEGIN/END` — virtualize a block.
+- `VAULT_THEMIDA_MUTATE_BEGIN/END` — mutation for hot code.
+- `VAULT_THEMIDA_STR_BEGIN/END` — wrap literal strings for Themida's string encryption.
+
+Use the official `ThemidaSDK.h`. With no Header present, the macros compile to no-ops. Do not use a leaked Themida build.
+
+**Pick one protector.** Do not run VMProtect and Themida on the same binary. Pack after compiling, strip debug info, test the packed build against AV, and sign the final file.
+
 ### MSVC flags
 
 Use a Release x64 build:

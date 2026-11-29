@@ -707,7 +707,7 @@ function renderDownloads() {
 unzip vault-sdk.zip -d vendor/vault-sdk
 npm install ./vendor/vault-sdk/vault-studio-auth-1.0.0.tgz
 pip install ./vendor/vault-sdk/vault_auth_sdk-1.0.0-py3-none-any.whl</pre>
-      <p class="hint-row"><a class="link" href="sdk/install.md" target="_blank" rel="noreferrer">install guide</a> · sha256 <code>6407f15c37b6f32115c72f8c5b2d12b75f9c09ba6924f5bd95fd22aba158201f</code></p>
+      <p class="hint-row"><a class="link" href="sdk/install.md" target="_blank" rel="noreferrer">install guide</a> · sha256 <code>4cf6d3d4d53c84c7ef386ddfe38dc789178232149b4245062bb3340e1988cfd1</code></p>
     </details>
     <details class="advanced">
       <summary>individual files</summary>
@@ -768,6 +768,7 @@ auto key = VAULT_STRING("GT-....");</pre></div>
     <div class="rows" style="margin-top:16px">
       <div class="row"><div class="grow"><div class="nm">C++ protect header</div><div class="sub">VAULT_STRING + debugger checks</div></div><a class="btn-ghost" href="sdk/cpp/vault_protect.hpp" download>download</a></div>
       <div class="row"><div class="grow"><div class="nm">VMProtect markers</div><div class="sub">optional macros for a licensed VMProtect SDK</div></div><a class="btn-ghost" href="sdk/cpp/vault_vmprotect.hpp" download>download</a></div>
+      <div class="row"><div class="grow"><div class="nm">Themida markers</div><div class="sub">optional macros for a licensed Themida SDK</div></div><a class="btn-ghost" href="sdk/cpp/vault_themida.hpp" download>download</a></div>
       <div class="row"><div class="grow"><div class="nm">C# protect helper</div><div class="sub">Guard() + string masking</div></div><a class="btn-ghost" href="sdk/csharp/VaultProtect.cs" download>download</a></div>
     </div>
     <p class="hint-row">a packer is still required for meaningful anti-dump resistance. encryption alone is not a wall.</p>
