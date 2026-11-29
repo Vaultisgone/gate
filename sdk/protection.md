@@ -49,6 +49,27 @@ Use **VMProtect** or **Themida** for the release build:
 
 Enigma is a lighter option; it is not equivalent to VMProtect/Themida.
 
+Do not use a leaked/cracked protector build. It sits directly in your release pipeline and can see every build you protect. Use a licensed copy, and verify the vendor checksum.
+
+### VMProtect markers
+
+Our header includes optional VMProtect markers:
+
+```cpp
+#include "vault_vmprotect.hpp"
+
+VAULT_VMP_BEGIN("license_check");
+auto result = auth.activate(key);
+VAULT_VMP_END();
+```
+
+- `VAULT_VMP_BEGIN` virtualizes the block.
+- `VAULT_VMP_MUTATE` mutates it (cheaper, for hot paths).
+- `VAULT_VMP_ULTRA` uses ultra mode for the smallest critical branch.
+- With no legitimate VMProtect SDK header present, all macros compile to no-ops.
+
+Mark the license check, the string decode path, and the guard. Do not virtualize the whole app; it hurts size and performance. Enable VMProtect string encryption/import protection, remove debug info/paths, and sign the packed binary.
+
 ### MSVC flags
 
 Use a Release x64 build:
