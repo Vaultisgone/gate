@@ -1,5 +1,7 @@
 # Client license auth
 
+Drop-in SDKs: [JavaScript / Python / C# / C++](../sdk/README.md). The raw HTTP flow below is the contract they wrap.
+
 This is the flow your cheat uses:
 
 1. Create an **application** in the console.

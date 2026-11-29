@@ -74,7 +74,7 @@ Verify `iss` = `https://<project-ref>.supabase.co/auth/v1`, `aud` = `authenticat
 
 ## API backend
 
-Supabase Edge Function `api` — session validation, product-scoped timed licenses, HWID binding, blocks, per-key rate limits. Contract: [docs/api.md](docs/api.md). Cheat/client integration: [docs/client-auth.md](docs/client-auth.md).
+Supabase Edge Function `api` — session validation, product-scoped timed licenses, HWID binding, blocks, per-key rate limits. Contract: [docs/api.md](docs/api.md). Cheat/client integration: [docs/client-auth.md](docs/client-auth.md). Drop-in SDKs for JavaScript, Python, C# and C++: [sdk/README.md](sdk/README.md).
 
 ```
 GET  /health

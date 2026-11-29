@@ -5,7 +5,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-api-key, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-api-key, content-type, x-vault-sdk",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 
@@ -193,9 +193,10 @@ Deno.serve(async (req) => {
   if (!app) return json(401, { ok: false, error: "invalid_api_key" });
 
   const ip = clientIp(req);
+  const sdk = (req.headers.get("x-vault-sdk") ?? "").slice(0, 40);
   const rate = await bumpRate(key);
   const meta = (status: number, extra: Record<string, unknown> = {}) =>
-    logEvent(key.owner, { endpoint: path, status, app_id: key.app_id, key_id: key.id, ip, ...extra });
+    logEvent(key.owner, { endpoint: path, status, app_id: key.app_id, key_id: key.id, ip, sdk, ...extra });
 
   if (!rate.allowed) {
     meta(429);

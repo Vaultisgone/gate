@@ -689,6 +689,7 @@ function manageLicense(id) {
 }
 
 function renderDownloads() {
+  const apiBase = `${window.SUPABASE_URL.replace(/\/+$/, "")}/functions/v1/api`;
   view.innerHTML = `
     <div class="head-row">
       <div>
@@ -696,15 +697,25 @@ function renderDownloads() {
         <h1 class="page">Downloads</h1>
       </div>
     </div>
-    <p class="hint-row">what your app needs to talk to this workspace</p>
+    <p class="hint-row">drop-in clients for the license API — one file per language, version 1.0.0</p>
     <div class="rows">
-      <div class="row"><div class="grow"><div class="nm">JavaScript SDK</div><div class="sub">supabase-js v2 · esm + umd</div></div><a class="btn-ghost" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm" target="_blank" rel="noreferrer">open cdn</a></div>
-      <div class="row"><div class="grow"><div class="nm">REST API reference</div><div class="sub">postgrest + goTrue endpoints</div></div><a class="btn-ghost" href="https://supabase.com/docs/guides/api" target="_blank" rel="noreferrer">docs</a></div>
-      <div class="row"><div class="grow"><div class="nm">Project config</div><div class="sub">${esc(window.SUPABASE_URL)}</div></div><button class="btn-ghost" id="copy-cfg">copy key</button></div>
+      <div class="row"><div class="grow"><div class="nm">JavaScript SDK</div><div class="sub">browser + Node 18 · no dependencies</div></div><a class="btn-ghost" href="sdk/javascript/vault-auth.js" download>download</a></div>
+      <div class="row"><div class="grow"><div class="nm">Python SDK</div><div class="sub">Python 3.9+ · standard library only</div></div><a class="btn-ghost" href="sdk/python/vault_auth.py" download>download</a></div>
+      <div class="row"><div class="grow"><div class="nm">C# SDK</div><div class="sub">.NET 6+ · HttpClient + System.Text.Json</div></div><a class="btn-ghost" href="sdk/csharp/VaultAuth.cs" download>download</a></div>
+      <div class="row"><div class="grow"><div class="nm">C++ SDK</div><div class="sub">C++17 · libcurl + nlohmann/json</div></div><a class="btn-ghost" href="sdk/cpp/vault_auth.hpp" download>download</a></div>
+      <div class="row"><div class="grow"><div class="nm">SDK guide</div><div class="sub">quickstart, errors, HWID notes</div></div><a class="btn-ghost" href="sdk/README.md" target="_blank" rel="noreferrer">open</a></div>
     </div>
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-bar"><span class="nm">license API base</span><span class="grow"></span><button class="link-btn" id="copy-api">copy</button></div>
+      <div class="panel-foot"><pre class="sdk-code">${esc(apiBase)}
+
+const auth = new VaultAuth({ baseUrl: "${esc(apiBase)}", apiKey: "gt_live_…", hwid });
+const result = await auth.activate(licenseKey);</pre></div>
+    </div>
+    <p class="hint-row">create the gt_live_ key under API keys for the same product as the license</p>
   `;
-  $("copy-cfg").addEventListener("click", async () => {
-    (await copy(window.SUPABASE_KEY)) ? toast("copied", "publishable key on clipboard") : toast("copy failed", "clipboard unavailable");
+  $("copy-api").addEventListener("click", async () => {
+    (await copy(apiBase)) ? toast("copied", "API base on clipboard") : toast("copy failed", "clipboard unavailable");
   });
 }
 

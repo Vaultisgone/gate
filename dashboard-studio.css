@@ -187,3 +187,7 @@ h1.page { font-size: clamp(30px, 4vw, 46px); line-height: 1.12; letter-spacing: 
 .advanced summary { cursor: pointer; color: #bdbdbd; font-size: 12px; }
 .advanced[open] summary { margin-bottom: 10px; }
 .advanced label { margin-top: 8px; }
+
+.sdk-code { margin: 0; white-space: pre-wrap; font: 12px/1.7 var(--mono); color: #d8d8d8; }
+
+.sdk-code { overflow-wrap: anywhere; word-break: break-word; }
