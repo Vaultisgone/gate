@@ -21,6 +21,13 @@ const ago = (iso) => {
 
 const dateStr = (iso) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
+const localInput = (iso) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
 const timeStr = (iso) =>
   new Date(iso).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 
@@ -65,6 +72,7 @@ const state = {
   keys: [],
   licenses: [],
   activations: [],
+  blocks: [],
   events: [],
   userStats: { total: 0, last30: 0 },
   userDaily: [],
@@ -81,6 +89,7 @@ const ROUTES = {
   members: "Members",
   keys: "API keys",
   licenses: "Licenses",
+  blocks: "Blocks",
   protection: "Code protection",
   downloads: "Downloads",
   discord: "Discord bot",
@@ -96,6 +105,7 @@ const GROUPS = {
   members: "workspace",
   keys: "development",
   licenses: "development",
+  blocks: "development",
   protection: "development",
   downloads: "development",
   discord: "development",
@@ -106,11 +116,12 @@ const GROUPS = {
 /* ---------- data ---------- */
 
 async function loadAll() {
-  const [apps, keys, licenses, activations, events, stats, daily] = await Promise.all([
+  const [apps, keys, licenses, activations, blocks, events, stats, daily] = await Promise.all([
     supabase.from("apps").select("*").order("created_at", { ascending: false }),
     supabase.from("api_keys").select("*").order("created_at", { ascending: false }),
     supabase.from("licenses").select("*").order("created_at", { ascending: false }),
     supabase.from("license_activations").select("*").order("created_at", { ascending: false }),
+    supabase.from("blocks").select("*").order("created_at", { ascending: false }),
     supabase.from("events").select("*").order("created_at", { ascending: false }).limit(300),
     supabase.rpc("user_stats"),
     supabase.rpc("user_daily", { p_days: 90 }),
@@ -120,6 +131,7 @@ async function loadAll() {
   if (keys.error) console.error("keys", keys.error);
   if (licenses.error) console.error("licenses", licenses.error);
   if (activations.error) console.error("license_activations", activations.error);
+  if (blocks.error) console.error("blocks", blocks.error);
   if (events.error) console.error("events", events.error);
   if (stats.error) console.error("user_stats", stats.error);
   if (daily.error) console.error("user_daily", daily.error);
@@ -128,6 +140,7 @@ async function loadAll() {
   state.keys = keys.data ?? [];
   state.licenses = licenses.data ?? [];
   state.activations = activations.data ?? [];
+  state.blocks = blocks.data ?? [];
   state.events = events.data ?? [];
   state.userStats = stats.data ?? { total: 0, last30: 0 };
   state.userDaily = daily.data ?? [];
@@ -607,7 +620,8 @@ function renderLicenses() {
         </div>
         <span class="chip ${statusClass}">${esc(status)}</span>
         <button class="link-btn" data-copy-lic="${esc(l.key)}">copy</button>
-        ${devices ? `<button class="link-btn" data-reset-lic="${esc(l.id)}" data-email="${esc(l.email)}">reset</button>` : ""}
+        ${devices ? `<button class="link-btn" data-devices-lic="${esc(l.id)}">devices</button>` : ""}
+        <button class="link-btn" data-edit-lic="${esc(l.id)}">edit</button>
         ${l.status === "active"
           ? `<button class="link-btn danger" data-rev-lic="${esc(l.id)}" data-email="${esc(l.email)}">revoke</button>`
           : `<button class="link-btn" data-restore-lic="${esc(l.id)}" data-email="${esc(l.email)}">restore</button>`}
@@ -633,8 +647,11 @@ function renderLicenses() {
       (await copy(b.dataset.copyLic)) ? toast("copied", "license key on clipboard") : toast("copy failed", "clipboard unavailable");
     })
   );
-  view.querySelectorAll("[data-reset-lic]").forEach((b) =>
-    b.addEventListener("click", () => confirmResetLicense(b.dataset.resetLic, b.dataset.email))
+  view.querySelectorAll("[data-devices-lic]").forEach((b) =>
+    b.addEventListener("click", () => showLicenseDevices(b.dataset.devicesLic))
+  );
+  view.querySelectorAll("[data-edit-lic]").forEach((b) =>
+    b.addEventListener("click", () => editLicenseExpiry(b.dataset.editLic))
   );
   view.querySelectorAll("[data-rev-lic]").forEach((b) =>
     b.addEventListener("click", () => confirmRevokeLicense(b.dataset.revLic, b.dataset.email))
@@ -779,6 +796,7 @@ function render() {
   else if (route === "members") renderMembers();
   else if (route === "keys") renderKeys();
   else if (route === "licenses") renderLicenses();
+  else if (route === "blocks") renderBlocks();
   else if (route === "downloads") renderDownloads();
   else if (route === "protection") renderProtection();
   else if (route === "discord") renderDiscord();
@@ -1060,6 +1078,187 @@ async function restoreLicense(id, email) {
   await loadAll();
   toast("license restored", email);
   render();
+}
+
+function editLicenseExpiry(id) {
+  const lic = state.licenses.find((item) => item.id === id);
+  if (!lic) return;
+  const current = lic.expires_at ? dateStr(lic.expires_at) : "lifetime";
+
+  openModal({
+    title: "edit expiry",
+    hint: `${esc(lic.email)} · current ${esc(current)}. New duration starts from now.`,
+    body: `
+      <label><span>new duration</span><select id="exp-choice">
+        <option value="1">1 day</option>
+        <option value="7">7 days</option>
+        <option value="30" selected>30 days</option>
+        <option value="90">90 days</option>
+        <option value="365">1 year</option>
+        <option value="0">lifetime</option>
+      </select></label>
+      <label><span>or exact date</span><input id="exp-date" type="datetime-local" min="${localInput(new Date(Date.now() + 60_000).toISOString())}"></label>
+    `,
+    submit: "save",
+    onSubmit: async (form, fail) => {
+      const choice = form.querySelector("#exp-choice").value;
+      const exact = form.querySelector("#exp-date").value;
+      let expiresAt;
+
+      if (exact) {
+        const when = new Date(exact);
+        if (Number.isNaN(when.getTime())) return fail("invalid date");
+        if (when.getTime() <= Date.now()) return fail("date must be in the future");
+        expiresAt = when.toISOString();
+      } else {
+        const days = Number(choice);
+        expiresAt = days > 0 ? new Date(Date.now() + days * 86_400_000).toISOString() : null;
+      }
+
+      const { error } = await supabase.from("licenses").update({ expires_at: expiresAt }).eq("id", id);
+      if (error) return fail(error.message);
+      closeModal();
+      await loadAll();
+      toast("expiry updated", expiresAt ? dateStr(expiresAt) : "lifetime");
+      render();
+    },
+  });
+}
+
+function showLicenseDevices(id) {
+  const lic = state.licenses.find((item) => item.id === id);
+  if (!lic) return;
+  const devices = state.activations.filter((a) => a.license_id === id);
+  const app = state.apps.find((a) => a.id === lic.app_id)?.name ?? "unassigned";
+
+  $("modal-root").innerHTML = `
+    <div class="modal-back" id="modal-back">
+      <div class="modal">
+        <h3>devices</h3>
+        <p class="hint">${esc(lic.email)} · ${esc(app)} · ${devices.length}/${lic.max_activations ?? 1} slots</p>
+        <div class="rows">
+          ${devices.map((d) => `<div class="row">
+            <div class="grow"><div class="nm mono">${esc(d.hwid)}</div><div class="sub">last seen ${esc(ago(d.last_seen))}</div></div>
+            <button class="link-btn danger" data-ban-hwid="${esc(d.hwid)}">ban hwid</button>
+            <button class="link-btn" data-free-id="${esc(d.id)}">free</button>
+          </div>`).join("") || `<div class="empty">no devices bound</div>`}
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="link-btn" id="reset-devices">reset all</button>
+          <button type="button" class="btn-primary" id="close-devices">done</button>
+        </div>
+      </div>
+    </div>`;
+
+  const close = () => $("modal-root").innerHTML = "";
+  $("close-devices").addEventListener("click", close);
+  $("modal-back").addEventListener("click", (e) => { if (e.target.id === "modal-back") close(); });
+  $("reset-devices").addEventListener("click", () => {
+    close();
+    confirmResetLicense(id, lic.email);
+  });
+  $("modal-root").querySelectorAll("[data-ban-hwid]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const device = devices.find((d) => d.hwid === b.dataset.banHwid);
+      if (device) confirmBanHwid(lic, device);
+    })
+  );
+  $("modal-root").querySelectorAll("[data-free-id]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const device = devices.find((d) => d.id === b.dataset.freeId);
+      if (device) confirmFreeDevice(lic, device);
+    })
+  );
+}
+
+function confirmBanHwid(lic, device) {
+  if (!lic.app_id) return toast("no product", "assign this license to an application first");
+  openModal({
+    title: "ban hwid",
+    hint: `${esc(device.hwid)} will be rejected for ${esc(state.apps.find((a) => a.id === lic.app_id)?.name ?? "this product")}`,
+    body: `<label><span>reason</span><input id="ban-reason" maxlength="200" value="manual hwid ban"></label>`,
+    submit: "ban",
+    onSubmit: async (form, fail) => {
+      const reason = form.querySelector("#ban-reason").value.trim().slice(0, 200) || "manual hwid ban";
+      const { data: existing, error: lookupError } = await supabase
+        .from("blocks")
+        .select("id")
+        .eq("app_id", lic.app_id)
+        .eq("hwid", device.hwid)
+        .limit(1);
+      if (lookupError) return fail(lookupError.message);
+      if (!existing?.length) {
+        const { error } = await supabase.from("blocks").insert({ app_id: lic.app_id, hwid: device.hwid, reason });
+        if (error) return fail(error.message);
+      }
+      const { error: freeError } = await supabase.from("license_activations").delete().eq("id", device.id);
+      if (freeError) return fail(freeError.message);
+      closeModal();
+      await loadAll();
+      toast("hwid banned", device.hwid.slice(0, 24));
+      render();
+    },
+  });
+}
+
+function confirmFreeDevice(lic, device) {
+  openModal({
+    title: "free device",
+    hint: `${esc(device.hwid)} loses its slot; it is not banned`,
+    body: "",
+    submit: "free",
+    onSubmit: async (_form, fail) => {
+      const { error } = await supabase.from("license_activations").delete().eq("id", device.id);
+      if (error) return fail(error.message);
+      closeModal();
+      await loadAll();
+      toast("device slot freed", lic.email);
+      render();
+    },
+  });
+}
+
+function renderBlocks() {
+  const appName = (id) => state.apps.find((a) => a.id === id)?.name ?? "unassigned";
+  const rows = state.blocks
+    .map((b) => `<div class="row">
+      <div class="grow">
+        <div class="nm mono">${esc(b.hwid || b.user_id || "unknown")}</div>
+        <div class="sub">${esc(appName(b.app_id))} · ${b.hwid ? "hwid" : "user"} · ${esc(b.reason || "no reason")}</div>
+      </div>
+      <span class="chip">${esc(dateStr(b.created_at))}</span>
+      <button class="link-btn danger" data-unblock="${esc(b.id)}">unblock</button>
+    </div>`)
+    .join("");
+
+  view.innerHTML = `
+    <div class="head-row">
+      <div><span class="kicker">development</span><h1 class="page">Blocks</h1></div>
+    </div>
+    <p class="hint-row">blocked HWIDs or users fail session validation, activation and license validation</p>
+    <div class="rows">${rows || `<div class="empty">no blocks — ban a device from a license</div>`}</div>
+  `;
+
+  view.querySelectorAll("[data-unblock]").forEach((b) =>
+    b.addEventListener("click", () => confirmUnblock(b.dataset.unblock))
+  );
+}
+
+function confirmUnblock(id) {
+  openModal({
+    title: "remove block",
+    hint: "the device or user can authenticate again on the next request",
+    body: "",
+    submit: "unblock",
+    onSubmit: async (_form, fail) => {
+      const { error } = await supabase.from("blocks").delete().eq("id", id);
+      if (error) return fail(error.message);
+      closeModal();
+      await loadAll();
+      toast("block removed", "");
+      render();
+    },
+  });
 }
 
 function confirmDeleteApp(id, name) {

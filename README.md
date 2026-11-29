@@ -18,7 +18,8 @@ Auth portal + developer console for software licensing. Static files on Vercel, 
 - **Overview** — active sessions, total users, licenses, requests today; 7/14/30/90-day ranges; activity chart with Sessions / Users / Licenses / Blocks tabs; CSV export.
 - **Applications** — create and delete products; each app owns its keys and licenses.
 - **API keys** — generate `gt_live_…` keys. The full key is shown once; only its SHA-256 hash and prefix reach the database. Revoke at any time.
-- **Licenses** — issue `GT-XXXX-…` keys bound to one product, email, plan, duration and device-slot limit. Copy the key, reset device slots, revoke, or restore without deleting history.
+- **Licenses** — issue `GT-XXXX-…` keys bound to one product, email, plan, duration and device-slot limit. Copy the key, edit expiry, inspect devices, reset slots, revoke, or restore without deleting history.
+- **Blocks** — ban an individual HWID from a license device list or lift it from the Blocks page. Blocked devices fail session validation, activation and license validation.
 - **Users** — aggregate signups only, via a security-definer function. Row-level security keeps profile rows private to their owner.
 - **Notifications** — event stream: sign-ins, licenses issued, blocks, requests.
 - **Search** — Ctrl/⌘ + K palette over navigation and applications.
