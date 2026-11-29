@@ -61,7 +61,7 @@ supabase/dashboard.sql       apps, api_keys, licenses, events, RPC aggregates
 - Every protected table has a restrictive `discord_gate_authorized()` policy. Knowing a Supabase URL and publishable key is not enough to read console data.
 - `public.allowed_emails` remains the invite list. The signup trigger rejects an uninvited email, and the gate also re-checks current membership and confirmed email.
 - Admins manage the list in **Workspace → Members** (add email + role, remove). Manual Discord linking is enabled for an existing account whose Discord email differs.
-- The old test admin is removed from the invite list; its user row is preserved. `mohammedirik444@gmail.com` is the owner admin.
+- `okounakilka@gmail.com` is the primary admin and owns the products. `mohammedirik444@gmail.com` is a backup admin. The old test account is not invited and owns no apps, keys, or licenses; its user row is preserved.
 
 ## Token verification (server side)
 

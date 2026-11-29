@@ -101,13 +101,13 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
--- Seeds: the test account and the owner email.
+-- Seeds: primary owner and backup owner.
 insert into public.allowed_emails (email, role, note)
 values
-  ('kael.test@example.com', 'admin', 'test owner'),
-  ('mohammedirik444@gmail.com', 'admin', 'owner')
+  ('okounakilka@gmail.com', 'admin', 'primary owner'),
+  ('mohammedirik444@gmail.com', 'admin', 'backup owner')
 on conflict (email) do nothing;
 
 update public.profiles
 set is_admin = true
-where lower(email) in ('kael.test@example.com', 'mohammedirik444@gmail.com');
+where lower(email) in ('okounakilka@gmail.com', 'mohammedirik444@gmail.com');
