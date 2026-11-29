@@ -1,0 +1,6 @@
+pyproject.toml
+vault_auth.py
+vault_auth_sdk.egg-info/PKG-INFO
+vault_auth_sdk.egg-info/SOURCES.txt
+vault_auth_sdk.egg-info/dependency_links.txt
+vault_auth_sdk.egg-info/top_level.txt

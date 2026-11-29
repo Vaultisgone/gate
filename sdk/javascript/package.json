@@ -1,0 +1,12 @@
+{
+  "name": "@vault-studio/auth",
+  "version": "1.0.0",
+  "description": "Vault license auth client for browser and Node",
+  "type": "module",
+  "main": "vault-auth.js",
+  "exports": "./vault-auth.js",
+  "files": [
+    "vault-auth.js"
+  ],
+  "license": "UNLICENSED"
+}

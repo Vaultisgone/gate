@@ -2,6 +2,17 @@
 
 v1.0.0 · connects a desktop app, cheat, or web app to the Vault license server.
 
+## Install
+
+Download the bundle from **Console → Downloads**, or directly:
+
+```
+https://vault-studio-tau.vercel.app/sdk/downloads/vault-sdk-1.0.0.zip
+```
+
+It contains the JS tarball, Python wheel, C# sources, C++ headers, and the
+protection guide. Step-by-step: [install.md](install.md).
+
 The SDK is a thin wrapper over:
 
 ```

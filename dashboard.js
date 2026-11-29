@@ -697,17 +697,31 @@ function renderDownloads() {
         <h1 class="page">Downloads</h1>
       </div>
     </div>
-    <p class="hint-row">drop-in clients for the license API — one file per language, version 1.0.0</p>
+    <p class="hint-row">one bundle, four languages, auth + protection, version 1.0.0</p>
     <div class="rows">
-      <div class="row"><div class="grow"><div class="nm">JavaScript SDK</div><div class="sub">browser + Node 18 · no dependencies</div></div><a class="btn-ghost" href="sdk/javascript/vault-auth.js" download>download</a></div>
-      <div class="row"><div class="grow"><div class="nm">Python SDK</div><div class="sub">Python 3.9+ · standard library only</div></div><a class="btn-ghost" href="sdk/python/vault_auth.py" download>download</a></div>
-      <div class="row"><div class="grow"><div class="nm">C# SDK</div><div class="sub">.NET 6+ · HttpClient + System.Text.Json</div></div><a class="btn-ghost" href="sdk/csharp/VaultAuth.cs" download>download</a></div>
-      <div class="row"><div class="grow"><div class="nm">C++ SDK</div><div class="sub">C++17 · libcurl + nlohmann/json</div></div><a class="btn-ghost" href="sdk/cpp/vault_auth.hpp" download>download</a></div>
-      <div class="row"><div class="grow"><div class="nm">SDK guide</div><div class="sub">quickstart, errors, HWID notes</div></div><a class="btn-ghost" href="sdk/README.md" target="_blank" rel="noreferrer">open</a></div>
-      <div class="row"><div class="grow"><div class="nm">C++ protection header</div><div class="sub">string masking + debugger checks</div></div><a class="btn-ghost" href="sdk/cpp/vault_protect.hpp" download>download</a></div>
-      <div class="row"><div class="grow"><div class="nm">C# protection helper</div><div class="sub">debugger guard + string masking</div></div><a class="btn-ghost" href="sdk/csharp/VaultProtect.cs" download>download</a></div>
-      <div class="row"><div class="grow"><div class="nm">Protection guide</div><div class="sub">packers, MSVC flags, release hygiene</div></div><a class="btn-ghost" href="sdk/protection.md" target="_blank" rel="noreferrer">open</a></div>
+      <div class="row"><div class="grow"><div class="nm">Vault SDK 1.0.0 bundle</div><div class="sub">zip · JS tgz · Python wheel · C# / C++ sources · protection guide</div></div><a class="btn-primary" href="sdk/downloads/vault-sdk-1.0.0.zip" download>download bundle</a></div>
     </div>
+    <details class="advanced">
+      <summary>install commands</summary>
+      <pre class="sdk-code">curl -L https://vault-studio-tau.vercel.app/sdk/downloads/vault-sdk-1.0.0.zip -o vault-sdk.zip
+unzip vault-sdk.zip -d vendor/vault-sdk
+npm install ./vendor/vault-sdk/vault-studio-auth-1.0.0.tgz
+pip install ./vendor/vault-sdk/vault_auth_sdk-1.0.0-py3-none-any.whl</pre>
+      <p class="hint-row"><a class="link" href="sdk/install.md" target="_blank" rel="noreferrer">install guide</a> · sha256 <code>b5cd229b38c998e4b19999114c1b1916b8a32ddcbd2beca8785ff46630e5ea8d</code></p>
+    </details>
+    <details class="advanced">
+      <summary>individual files</summary>
+      <div class="rows">
+        <div class="row"><div class="grow"><div class="nm">JavaScript SDK</div><div class="sub">browser + Node 18 · no dependencies</div></div><a class="btn-ghost" href="sdk/javascript/vault-auth.js" download>download</a></div>
+        <div class="row"><div class="grow"><div class="nm">Python SDK</div><div class="sub">Python 3.9+ · standard library only</div></div><a class="btn-ghost" href="sdk/python/vault_auth.py" download>download</a></div>
+        <div class="row"><div class="grow"><div class="nm">C# SDK</div><div class="sub">.NET 6+ · HttpClient + System.Text.Json</div></div><a class="btn-ghost" href="sdk/csharp/VaultAuth.cs" download>download</a></div>
+        <div class="row"><div class="grow"><div class="nm">C++ SDK</div><div class="sub">C++17 · libcurl + nlohmann/json</div></div><a class="btn-ghost" href="sdk/cpp/vault_auth.hpp" download>download</a></div>
+        <div class="row"><div class="grow"><div class="nm">SDK guide</div><div class="sub">quickstart, errors, HWID notes</div></div><a class="btn-ghost" href="sdk/README.md" target="_blank" rel="noreferrer">open</a></div>
+        <div class="row"><div class="grow"><div class="nm">C++ protection header</div><div class="sub">string masking + debugger checks</div></div><a class="btn-ghost" href="sdk/cpp/vault_protect.hpp" download>download</a></div>
+        <div class="row"><div class="grow"><div class="nm">C# protection helper</div><div class="sub">debugger guard + string masking</div></div><a class="btn-ghost" href="sdk/csharp/VaultProtect.cs" download>download</a></div>
+        <div class="row"><div class="grow"><div class="nm">Protection guide</div><div class="sub">packers, MSVC flags, release hygiene</div></div><a class="btn-ghost" href="sdk/protection.md" target="_blank" rel="noreferrer">open</a></div>
+      </div>
+    </details>
     <div class="panel" style="margin-top:16px">
       <div class="panel-bar"><span class="nm">license API base</span><span class="grow"></span><button class="link-btn" id="copy-api">copy</button></div>
       <div class="panel-foot"><pre class="sdk-code">${esc(apiBase)}

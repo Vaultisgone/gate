@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vault-auth-sdk"
+version = "1.0.0"
+description = "Vault license auth client"
+requires-python = ">=3.9"
+
+[tool.setuptools]
+py-modules = ["vault_auth"]
