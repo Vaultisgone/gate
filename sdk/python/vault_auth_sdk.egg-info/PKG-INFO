@@ -1,5 +1,0 @@
-Metadata-Version: 2.4
-Name: vault-auth-sdk
-Version: 1.0.0
-Summary: Vault license auth client
-Requires-Python: >=3.9

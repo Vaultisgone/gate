@@ -6,3 +6,6 @@ __pycache__/
 node_modules/
 *.log
 supabase/.temp/
+
+build/
+*.egg-info/
