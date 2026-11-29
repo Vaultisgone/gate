@@ -82,7 +82,7 @@ Returns `license`, `removed`, `scope` (`device` or `all`), and the original `hwi
 | 400 | `missing_license_key` / `invalid_license_key` / `invalid_hwid` | bad reset body |
 | 401 | `invalid_api_key` | key unknown or deleted |
 | 401 | `invalid_session` | user token expired or forged |
-| 403 | `blocked` / `hwid_blocked` | block list hit |
+| 403 | `blocked` / `hwid_blocked` / `ip_blocked` / `user_blocked` | block list hit |
 | 403 | `license_revoked` | license status is not active |
 | 403 | `not_activated` | this hwid never activated |
 | 404 | `license_not_found` | key does not exist |
@@ -91,6 +91,8 @@ Returns `license`, `removed`, `scope` (`device` or `all`), and the original `hwi
 | 429 | `rate_limited` | per-key per-minute cap, see `Retry-After: 60` |
 
 Rate limit defaults to 120 requests/minute per key (`api_keys.rate_limit_per_min`). Every call logs a `request` event and updates `last_used_at`, so the console shows live traffic.
+
+Blocks are app-scoped and can target a `hwid`, an `ip`, or a `user_id`. The console’s **Blocks** page lists them and can remove them. Device license activations also store the last observed IP. IP bans are best-effort: a user behind a VPN or a shared address can evade or affect others.
 
 ## curl
 

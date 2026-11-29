@@ -1138,8 +1138,12 @@ function showLicenseDevices(id) {
         <p class="hint">${esc(lic.email)} · ${esc(app)} · ${devices.length}/${lic.max_activations ?? 1} slots</p>
         <div class="rows">
           ${devices.map((d) => `<div class="row">
-            <div class="grow"><div class="nm mono">${esc(d.hwid)}</div><div class="sub">last seen ${esc(ago(d.last_seen))}</div></div>
+            <div class="grow">
+              <div class="nm mono">${esc(d.hwid)}</div>
+              <div class="sub">last seen ${esc(ago(d.last_seen))} · ip ${esc(d.last_ip || "unknown")}</div>
+            </div>
             <button class="link-btn danger" data-ban-hwid="${esc(d.hwid)}">ban hwid</button>
+            ${d.last_ip ? `<button class="link-btn danger" data-ban-ip="${esc(d.last_ip)}">ban ip</button>` : ""}
             <button class="link-btn" data-free-id="${esc(d.id)}">free</button>
           </div>`).join("") || `<div class="empty">no devices bound</div>`}
         </div>
@@ -1161,6 +1165,12 @@ function showLicenseDevices(id) {
     b.addEventListener("click", () => {
       const device = devices.find((d) => d.hwid === b.dataset.banHwid);
       if (device) confirmBanHwid(lic, device);
+    })
+  );
+  $("modal-root").querySelectorAll("[data-ban-ip]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const device = devices.find((d) => d.last_ip === b.dataset.banIp);
+      if (device) confirmBanIp(lic, device);
     })
   );
   $("modal-root").querySelectorAll("[data-free-id]").forEach((b) =>
@@ -1201,6 +1211,35 @@ function confirmBanHwid(lic, device) {
   });
 }
 
+function confirmBanIp(lic, device) {
+  if (!lic.app_id) return toast("no product", "assign this license to an application first");
+  if (!device.last_ip) return toast("no ip", "this device has no captured IP yet");
+  openModal({
+    title: "ban ip",
+    hint: `${esc(device.last_ip)} will be rejected for ${esc(state.apps.find((a) => a.id === lic.app_id)?.name ?? "this product")}`,
+    body: `<label><span>reason</span><input id="ban-reason" maxlength="200" value="manual ip ban"></label>`,
+    submit: "ban",
+    onSubmit: async (form, fail) => {
+      const reason = form.querySelector("#ban-reason").value.trim().slice(0, 200) || "manual ip ban";
+      const { data: existing, error: lookupError } = await supabase
+        .from("blocks")
+        .select("id")
+        .eq("app_id", lic.app_id)
+        .eq("ip", device.last_ip)
+        .limit(1);
+      if (lookupError) return fail(lookupError.message);
+      if (!existing?.length) {
+        const { error } = await supabase.from("blocks").insert({ app_id: lic.app_id, ip: device.last_ip, reason });
+        if (error) return fail(error.message);
+      }
+      closeModal();
+      await loadAll();
+      toast("ip banned", device.last_ip);
+      render();
+    },
+  });
+}
+
 function confirmFreeDevice(lic, device) {
   openModal({
     title: "free device",
@@ -1221,27 +1260,84 @@ function confirmFreeDevice(lic, device) {
 function renderBlocks() {
   const appName = (id) => state.apps.find((a) => a.id === id)?.name ?? "unassigned";
   const rows = state.blocks
-    .map((b) => `<div class="row">
-      <div class="grow">
-        <div class="nm mono">${esc(b.hwid || b.user_id || "unknown")}</div>
-        <div class="sub">${esc(appName(b.app_id))} · ${b.hwid ? "hwid" : "user"} · ${esc(b.reason || "no reason")}</div>
-      </div>
-      <span class="chip">${esc(dateStr(b.created_at))}</span>
-      <button class="link-btn danger" data-unblock="${esc(b.id)}">unblock</button>
-    </div>`)
+    .map((b) => {
+      const value = b.hwid || b.ip || b.user_id || "unknown";
+      const kind = b.hwid ? "hwid" : b.ip ? "ip" : "user";
+      return `<div class="row">
+        <div class="grow">
+          <div class="nm mono">${esc(value)}</div>
+          <div class="sub">${esc(appName(b.app_id))} · ${kind} · ${esc(b.reason || "no reason")}</div>
+        </div>
+        <span class="chip">${esc(dateStr(b.created_at))}</span>
+        <button class="link-btn danger" data-unblock="${esc(b.id)}">unblock</button>
+      </div>`;
+    })
     .join("");
 
   view.innerHTML = `
     <div class="head-row">
       <div><span class="kicker">development</span><h1 class="page">Blocks</h1></div>
+      <div class="tools"><button class="btn-primary" id="new-block">${icon("plus", 12)} block</button></div>
     </div>
-    <p class="hint-row">blocked HWIDs or users fail session validation, activation and license validation</p>
-    <div class="rows">${rows || `<div class="empty">no blocks — ban a device from a license</div>`}</div>
+    <p class="hint-row">blocked HWIDs, IPs or users fail session validation, activation and license validation</p>
+    <div class="rows">${rows || `<div class="empty">no blocks — ban a device from a license or add one above</div>`}</div>
   `;
 
+  $("new-block").addEventListener("click", openNewBlock);
   view.querySelectorAll("[data-unblock]").forEach((b) =>
     b.addEventListener("click", () => confirmUnblock(b.dataset.unblock))
   );
+}
+
+function openNewBlock() {
+  if (!state.apps.length) {
+    toast("no applications", "create a product before adding a block");
+    location.hash = "#/applications";
+    return;
+  }
+  const options = state.apps.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("");
+  openModal({
+    title: "add block",
+    hint: "the block is scoped to one product and applies on the next request",
+    body: `
+      <label><span>application</span><select id="block-app" required>${options}</select></label>
+      <label><span>type</span><select id="block-type">
+        <option value="hwid">HWID</option>
+        <option value="ip">IP address</option>
+      </select></label>
+      <label><span>value</span><input id="block-value" required maxlength="200" placeholder="machine id or 203.0.113.9"></label>
+      <label><span>reason</span><input id="block-reason" maxlength="200" value="manual block"></label>
+    `,
+    submit: "block",
+    onSubmit: async (form, fail) => {
+      const appId = form.querySelector("#block-app").value;
+      const type = form.querySelector("#block-type").value;
+      const value = form.querySelector("#block-value").value.trim().slice(0, 200);
+      const reason = form.querySelector("#block-reason").value.trim().slice(0, 200) || "manual block";
+      if (!appId) return fail("application required");
+      if (!value) return fail("value required");
+      if (type === "ip") {
+        const ipv4 = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/;
+        const ipv6 = /^[0-9a-f:]+$/i;
+        if (!ipv4.test(value) && !(ipv6.test(value) && value.includes(":"))) return fail("enter a valid IPv4 or IPv6 address");
+      }
+      const { data: existing, error: lookupError } = await supabase
+        .from("blocks")
+        .select("id")
+        .eq("app_id", appId)
+        .eq(type, value)
+        .limit(1);
+      if (lookupError) return fail(lookupError.message);
+      if (!existing?.length) {
+        const { error } = await supabase.from("blocks").insert({ app_id: appId, [type]: value, reason });
+        if (error) return fail(error.message);
+      }
+      closeModal();
+      await loadAll();
+      toast("block added", value);
+      render();
+    },
+  });
 }
 
 function confirmUnblock(id) {

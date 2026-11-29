@@ -112,14 +112,23 @@ async function bumpRate(key: KeyRow) {
   };
 }
 
-async function findBlock(appId: string | null, userId?: string | null, hwid?: string | null) {
+function clientIp(req: Request): string | null {
+  const forwarded = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
+  const raw = forwarded || (req.headers.get("x-real-ip") ?? "").trim();
+  if (!raw || raw.length > 64) return null;
+  const ipv4 = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/;
+  const ipv6 = /^[0-9a-f:]+$/i;
+  return ipv4.test(raw) || (ipv6.test(raw) && raw.includes(":")) ? raw : null;
+}
+
+async function findBlock(appId: string | null, userId?: string | null, hwid?: string | null, ip?: string | null) {
   if (!appId) return null;
-  for (const [field, value] of [["user_id", userId], ["hwid", hwid]] as const) {
+  for (const [field, value] of [["user_id", userId], ["hwid", hwid], ["ip", ip]] as const) {
     if (!value) continue;
     const { data, error } = await admin.from("blocks").select("reason")
       .eq("app_id", appId).eq(field, value).limit(1);
     if (error || !Array.isArray(data)) throw error ?? new Error("invalid block response");
-    if (data.length) return data[0];
+    if (data.length) return { ...data[0], kind: field };
   }
   return null;
 }
@@ -183,9 +192,10 @@ Deno.serve(async (req) => {
   const app = await ownedApp(key);
   if (!app) return json(401, { ok: false, error: "invalid_api_key" });
 
+  const ip = clientIp(req);
   const rate = await bumpRate(key);
   const meta = (status: number, extra: Record<string, unknown> = {}) =>
-    logEvent(key.owner, { endpoint: path, status, app_id: key.app_id, key_id: key.id, ...extra });
+    logEvent(key.owner, { endpoint: path, status, app_id: key.app_id, key_id: key.id, ip, ...extra });
 
   if (!rate.allowed) {
     meta(429);
@@ -216,10 +226,14 @@ Deno.serve(async (req) => {
       return json(401, { ok: false, error: "invalid_session" });
     }
 
-    const block = await findBlock(key.app_id, data.user.id, hwid);
+    const block = await findBlock(key.app_id, data.user.id, hwid, ip);
     if (block) {
-      meta(403, { user_id: data.user.id });
-      return json(403, { ok: false, error: "blocked", reason: block.reason ?? null });
+      meta(403, { user_id: data.user.id, block: block.kind });
+      return json(403, {
+        ok: false,
+        error: block.kind === "ip" ? "ip_blocked" : "blocked",
+        reason: block.reason ?? null,
+      });
     }
 
     meta(200, { user_id: data.user.id });
@@ -254,11 +268,12 @@ Deno.serve(async (req) => {
       return json(invalid.status, { ok: false, error: invalid.error });
     }
 
-    const block = await findBlock(key.app_id, null, hwid);
+    const block = await findBlock(key.app_id, null, hwid, ip);
     if (block) {
       // license_activations live under licenses, so a block is app-wide by hwid
-      meta(403, { hwid });
-      return json(403, { ok: false, error: "hwid_blocked", reason: block.reason ?? null });
+      const blockError = block.kind === "ip" ? "ip_blocked" : block.kind === "user_id" ? "user_blocked" : "hwid_blocked";
+      meta(403, { hwid, block: block.kind });
+      return json(403, { ok: false, error: blockError, reason: block.reason ?? null });
     }
 
     const { data: activation, error: activationError } = await admin.rpc("activate_license_atomic", {
@@ -291,6 +306,9 @@ Deno.serve(async (req) => {
       throw new Error("invalid activation response");
     }
     const refreshed = activation.result === "refreshed";
+    if (ip) {
+      await admin.from("license_activations").update({ last_ip: ip }).eq("license_id", lic.id).eq("hwid", hwid);
+    }
     meta(200, { license_id: lic.id, ...(refreshed ? { refreshed: true } : {}) });
     return json(200, {
       ok: true,
@@ -322,10 +340,11 @@ Deno.serve(async (req) => {
       return json(invalid.status, { ok: false, error: invalid.error });
     }
 
-    const block = await findBlock(key.app_id, null, hwid);
+    const block = await findBlock(key.app_id, null, hwid, ip);
     if (block) {
-      meta(403, { hwid });
-      return json(403, { ok: false, error: "hwid_blocked", reason: block.reason ?? null });
+      const blockError = block.kind === "ip" ? "ip_blocked" : block.kind === "user_id" ? "user_blocked" : "hwid_blocked";
+      meta(403, { hwid, block: block.kind });
+      return json(403, { ok: false, error: blockError, reason: block.reason ?? null });
     }
 
     const { data: activation, error: activationError } = await admin
@@ -342,7 +361,10 @@ Deno.serve(async (req) => {
     }
 
     await Promise.all([
-      admin.from("license_activations").update({ last_seen: new Date().toISOString() }).eq("id", activation.id).eq("license_id", lic.id),
+      admin.from("license_activations").update({
+        last_seen: new Date().toISOString(),
+        ...(ip ? { last_ip: ip } : {}),
+      }).eq("id", activation.id).eq("license_id", lic.id),
       admin.from("licenses").update({ last_validated_at: new Date().toISOString() }).eq("id", lic.id).eq("owner", key.owner),
     ]);
 

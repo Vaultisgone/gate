@@ -139,7 +139,7 @@ static async Task<bool> ActivateAsync(string license, string hwid)
 ## Limits you should know
 
 - A shipped API key can be extracted. It only permits app-scoped license calls and is rate-limited, but it is not a secret. The license key is the customer credential.
-- A HWID can be spoofed. This is standard software licensing, not tamper-proof DRM.
+- A HWID can be spoofed, and an IP ban is best-effort: VPNs and shared addresses can evade or affect other users. This is standard software licensing, not tamper-proof DRM.
 - Never put a Supabase `service_role` key or the private dashboard access code in the cheat.
 - Use HTTPS only. Keep the API key in a server component if your product has one; for a pure desktop client, treat it as public and rely on server-side license checks.
 - Revoking a license or letting it expire takes effect on the next validation call.

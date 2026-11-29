@@ -73,8 +73,8 @@ function fixture() {
   const source = readFileSync(`${__dirname}/index.ts`, 'utf8').replace(/^import .*;\s*$/m, '');
   const js = stripTypeScriptTypes(source, { mode: 'strip' });
   vm.runInNewContext(js, { createClient: client, Deno: { env: { get: () => 'local' }, serve: fn => { handler = fn; } }, Response, Request, URL, crypto, TextEncoder, console });
-  async function request(path, body = { key: 'license', hwid: 'device' }) {
-    const response = await handler(new Request(`http://localhost/api${path}`, { method: 'POST', headers: { 'x-api-key': 'gt_live_test', 'content-type': 'application/json' }, body: JSON.stringify(body) }));
+  async function request(path, body = { key: 'license', hwid: 'device' }, headers = {}) {
+    const response = await handler(new Request(`http://localhost/api${path}`, { method: 'POST', headers: { 'x-api-key': 'gt_live_test', 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }));
     return { status: response.status, body: await response.json() };
   }
   return { state, request };
@@ -138,6 +138,20 @@ test('block lookups fail closed and blocks remain effective', async () => {
     delete state.failures.blocks;
     state.rows.blocks.push({ app_id: 'app', hwid: 'device', reason: 'blocked' });
     assert.equal((await request(path, body)).status, 403);
+  }
+});
+
+test('ip blocks apply to session, activation and validation', async () => {
+  for (const [path, body] of [
+    ['/session/validate', { access_token: 'token', hwid: 'device' }],
+    ['/license/activate', undefined],
+    ['/license/validate', undefined],
+  ]) {
+    const { state, request } = fixture();
+    state.rows.blocks.push({ app_id: 'app', ip: '203.0.113.9', reason: 'ip ban' });
+    const response = await request(path, body, { 'x-forwarded-for': '203.0.113.9' });
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error, 'ip_blocked');
   }
 });
 
