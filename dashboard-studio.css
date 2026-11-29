@@ -191,3 +191,8 @@ h1.page { font-size: clamp(30px, 4vw, 46px); line-height: 1.12; letter-spacing: 
 .sdk-code { margin: 0; white-space: pre-wrap; font: 12px/1.7 var(--mono); color: #d8d8d8; }
 
 .sdk-code { overflow-wrap: anywhere; word-break: break-word; }
+
+.scope-set { border: 1px solid #ffffff1f; border-radius: 6px; padding: 10px 12px; margin: 0 0 15px; }
+.scope-set legend { padding: 0 4px; color: #bdbdbd; font-size: 12px; }
+.scope { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
+.scope input { accent-color: #ffffff; }

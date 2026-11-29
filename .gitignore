@@ -9,3 +9,5 @@ supabase/.temp/
 
 build/
 *.egg-info/
+.vercel
+.env*

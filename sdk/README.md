@@ -36,6 +36,15 @@ https://hyakyjnxbealzwzsvfez.supabase.co/functions/v1/api
 
 The `gt_live_` key is app-scoped. It can only call license routes for its product, and it is rate-limited. It is still extractable from a shipped desktop app, so treat it as public and rely on the server-side license check.
 
+## Agent CLI
+
+Delegate a scoped token to a CLI or AI agent: [cli.md](cli.md).
+
+```bash
+node vault.mjs login --token vt_agent_…
+node vault.mjs licenses list --json
+```
+
 ## JavaScript
 
 ```js

@@ -90,6 +90,7 @@ const ROUTES = {
   keys: "API keys",
   licenses: "Licenses",
   blocks: "Blocks",
+  agent: "Agent access",
   protection: "Code protection",
   downloads: "Downloads",
   discord: "Discord bot",
@@ -106,6 +107,7 @@ const GROUPS = {
   keys: "development",
   licenses: "development",
   blocks: "development",
+  agent: "development",
   protection: "development",
   downloads: "development",
   discord: "development",
@@ -707,7 +709,7 @@ function renderDownloads() {
 unzip vault-sdk.zip -d vendor/vault-sdk
 npm install ./vendor/vault-sdk/vault-studio-auth-1.0.0.tgz
 pip install ./vendor/vault-sdk/vault_auth_sdk-1.0.0-py3-none-any.whl</pre>
-      <p class="hint-row"><a class="link" href="sdk/install.md" target="_blank" rel="noreferrer">install guide</a> · sha256 <code>4cf6d3d4d53c84c7ef386ddfe38dc789178232149b4245062bb3340e1988cfd1</code></p>
+      <p class="hint-row"><a class="link" href="sdk/install.md" target="_blank" rel="noreferrer">install guide</a> · sha256 <code>2c6b57c469b63366808af4890f5c76f722134c383575f1c4c9eafdc7482eeff3</code></p>
     </details>
     <details class="advanced">
       <summary>individual files</summary>
@@ -717,6 +719,9 @@ pip install ./vendor/vault-sdk/vault_auth_sdk-1.0.0-py3-none-any.whl</pre>
         <div class="row"><div class="grow"><div class="nm">C# SDK</div><div class="sub">.NET 6+ · HttpClient + System.Text.Json</div></div><a class="btn-ghost" href="sdk/csharp/VaultAuth.cs" download>download</a></div>
         <div class="row"><div class="grow"><div class="nm">C++ SDK</div><div class="sub">C++17 · libcurl + nlohmann/json</div></div><a class="btn-ghost" href="sdk/cpp/vault_auth.hpp" download>download</a></div>
         <div class="row"><div class="grow"><div class="nm">SDK guide</div><div class="sub">quickstart, errors, HWID notes</div></div><a class="btn-ghost" href="sdk/README.md" target="_blank" rel="noreferrer">open</a></div>
+        <div class="row"><div class="grow"><div class="nm">Agent CLI</div><div class="sub">apps, licenses, blocks · delegated agent tokens</div></div><a class="btn-ghost" href="sdk/cli/vault.mjs" download>download</a></div>
+        <div class="row"><div class="grow"><div class="nm">Agent CLI</div><div class="sub">scoped dev tokens · apps, licenses, blocks</div></div><a class="btn-ghost" href="sdk/cli/vault.mjs" download>download</a></div>
+        <div class="row"><div class="grow"><div class="nm">Agent CLI guide</div><div class="sub">login, commands, JSON output, scopes</div></div><a class="btn-ghost" href="sdk/cli.md" target="_blank" rel="noreferrer">open</a></div>
         <div class="row"><div class="grow"><div class="nm">C++ protection header</div><div class="sub">string masking + debugger checks</div></div><a class="btn-ghost" href="sdk/cpp/vault_protect.hpp" download>download</a></div>
         <div class="row"><div class="grow"><div class="nm">C# protection helper</div><div class="sub">debugger guard + string masking</div></div><a class="btn-ghost" href="sdk/csharp/VaultProtect.cs" download>download</a></div>
         <div class="row"><div class="grow"><div class="nm">Protection guide</div><div class="sub">packers, MSVC flags, release hygiene</div></div><a class="btn-ghost" href="sdk/protection.md" target="_blank" rel="noreferrer">open</a></div>
@@ -878,6 +883,7 @@ function render() {
   else if (route === "keys") renderKeys();
   else if (route === "licenses") renderLicenses();
   else if (route === "blocks") renderBlocks();
+  else if (route === "agent") renderAgentAccess();
   else if (route === "downloads") renderDownloads();
   else if (route === "protection") renderProtection();
   else if (route === "discord") renderDiscord();
@@ -1437,6 +1443,142 @@ function confirmUnblock(id) {
       await loadAll();
       toast("block removed", "");
       render();
+    },
+  });
+}
+
+async function hashToken(token) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function renderAgentAccess() {
+  const { data, error } = await supabase.from("agent_tokens")
+    .select("id,name,prefix,scopes,last_used_at,expires_at,revoked_at,created_at")
+    .order("created_at", { ascending: false });
+  if (error) console.error("agent_tokens", error);
+
+  const rows = (data ?? []).map((t) => {
+    const expired = t.expires_at && new Date(t.expires_at).getTime() <= Date.now();
+    const status = t.revoked_at ? "revoked" : expired ? "expired" : "active";
+    const scopes = Array.isArray(t.scopes) && t.scopes.length ? t.scopes.join(" · ") : "no scopes";
+    return `<div class="row">
+      <div class="grow">
+        <div class="nm">${esc(t.name)}</div>
+        <div class="sub">${esc(t.prefix)}… · ${esc(scopes)}</div>
+        <div class="sub">last used ${t.last_used_at ? esc(ago(t.last_used_at)) : "never"} · expires ${t.expires_at ? esc(dateStr(t.expires_at)) : "never"}</div>
+      </div>
+      <span class="chip ${status === "active" ? "ok" : "off"}">${esc(status)}</span>
+      ${t.revoked_at ? "" : `<button class="link-btn danger" data-revoke-agent="${esc(t.id)}" data-name="${esc(t.name)}">revoke</button>`}
+    </div>`;
+  }).join("");
+
+  view.innerHTML = `
+    <div class="head-row">
+      <div><span class="kicker">development</span><h1 class="page">Agent access</h1></div>
+      <div class="tools"><button class="btn-primary" id="new-agent">${icon("plus", 12)} token</button></div>
+    </div>
+    <p class="hint-row">delegated tokens for CLI and AI agents — no human password is shared</p>
+    <div class="rows">${rows || `<div class="empty">no agent tokens — create one for your CLI or agent</div>`}</div>
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-bar"><span class="nm">agent CLI</span><span class="grow"></span><a class="link-btn" href="sdk/cli/vault.mjs" download>download</a></div>
+      <div class="panel-foot"><pre class="sdk-code">node vault.mjs login --token vt_agent_…
+node vault.mjs apps list --json
+node vault.mjs licenses list --json
+node vault.mjs licenses issue --app APP_ID --email buyer@example.com --days 30</pre></div>
+    </div>
+    <p class="hint-row"><a class="link" href="sdk/cli.md" target="_blank" rel="noreferrer">CLI guide</a> · tokens are scoped, expiring and revocable</p>
+  `;
+
+  $("new-agent").addEventListener("click", openNewAgentToken);
+  view.querySelectorAll("[data-revoke-agent]").forEach((b) =>
+    b.addEventListener("click", () => confirmRevokeAgent(b.dataset.revokeAgent, b.dataset.name))
+  );
+}
+
+function openNewAgentToken() {
+  const scopes = [
+    ["apps:read", "read apps"],
+    ["apps:write", "create apps"],
+    ["licenses:read", "read licenses"],
+    ["licenses:write", "issue / revoke / reset licenses"],
+    ["blocks:read", "read blocks"],
+    ["blocks:write", "add / remove blocks"],
+  ];
+  openModal({
+    title: "create agent token",
+    hint: "the full token is shown once. store it in the CLI, never in a repo.",
+    body: `
+      <label><span>name</span><input id="agent-name" required maxlength="60" placeholder="release agent"></label>
+      <fieldset class="scope-set">
+        <legend>scopes</legend>
+        ${scopes.map(([id, label]) => `<label class="scope"><input type="checkbox" value="${id}" checked> <span>${label}</span></label>`).join("")}
+      </fieldset>
+      <label><span>expires</span><select id="agent-expiry">
+        <option value="30" selected>30 days</option>
+        <option value="90">90 days</option>
+        <option value="365">1 year</option>
+        <option value="0">never</option>
+      </select></label>
+    `,
+    submit: "create token",
+    onSubmit: async (form, fail) => {
+      const name = form.querySelector("#agent-name").value.trim();
+      const selected = [...form.querySelectorAll(".scope input:checked")].map((el) => el.value);
+      const days = Number(form.querySelector("#agent-expiry").value);
+      if (!name) return fail("name required");
+      if (!selected.length) return fail("pick at least one scope");
+
+      const bytes = crypto.getRandomValues(new Uint8Array(32));
+      const token = `vt_agent_${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+      const expiresAt = days > 0 ? new Date(Date.now() + days * 86_400_000).toISOString() : null;
+      const { error } = await supabase.from("agent_tokens").insert({
+        name,
+        prefix: token.slice(0, 20),
+        hash: await hashToken(token),
+        scopes: selected,
+        expires_at: expiresAt,
+      });
+      if (error) return fail(error.message);
+      closeModal();
+      showAgentTokenReveal(token);
+      renderAgentAccess();
+    },
+  });
+}
+
+function showAgentTokenReveal(token) {
+  $("modal-root").innerHTML = `
+    <div class="modal-back" id="modal-back">
+      <div class="modal">
+        <h3>agent token created</h3>
+        <p class="hint">copy it now — this is the only time it exists in plaintext</p>
+        <div class="key-reveal">${esc(token)}</div>
+        <div class="modal-actions">
+          <button type="button" class="btn-primary" id="copy-agent-token">copy token</button>
+          <button type="button" class="link-btn" id="close-agent-token">done</button>
+        </div>
+      </div>
+    </div>`;
+  $("close-agent-token").addEventListener("click", closeModal);
+  $("copy-agent-token").addEventListener("click", async () => {
+    (await copy(token)) ? toast("copied", "agent token on clipboard") : toast("copy failed", "select it manually");
+  });
+}
+
+function confirmRevokeAgent(id, name) {
+  openModal({
+    title: "revoke agent token",
+    hint: `“${esc(name)}” stops working immediately`,
+    body: "",
+    submit: "revoke",
+    onSubmit: async (_form, fail) => {
+      const { error } = await supabase.from("agent_tokens")
+        .update({ revoked_at: new Date().toISOString() }).eq("id", id);
+      if (error) return fail(error.message);
+      closeModal();
+      toast("agent token revoked", name);
+      await renderAgentAccess();
     },
   });
 }
